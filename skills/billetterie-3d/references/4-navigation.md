@@ -1,0 +1,55 @@
+# 4. La navigation : plan, bloc, place
+
+## Trois états, pas plus
+
+| État | Ce qu'on voit | Ce que fait la souris |
+|---|---|---|
+| `plan` | le lieu entier, de haut | glisser : tourner ; molette : zoomer ; survol : un bloc s'éclaire avec son prix ; clic : ouvre le bloc |
+| `bloc` | un bloc de face, à 16 m | survol : un siège s'éclaire avec son rang et sa place ; clic : part vers cette place ; flèches : bloc voisin |
+| `siege` | le terrain depuis la place | glisser : tourner la tête ; bouton : réserver |
+
+Le bouton retour remonte d'un cran : de la place au bloc, du bloc au plan. Jamais de la place au plan d'un coup.
+
+## Les règles que les gens remarquent
+
+Chacune vient d'un retour réel pendant la construction du stade.
+
+1. **Rien ne s'allume sans raison.** À l'ouverture, tout le bloc passe en doré : on voit ce qu'on a ouvert. Aucune place n'est blanche tant qu'on n'a pas cliqué. Seul le survol éclaire un siège.
+2. **On clique la place, la caméra y va.** Le clic suffit, sans passer par un bouton.
+3. **La caméra pivote à plat.** Entre le bloc et la place, elle avance et fait un demi-tour sur le côté. Si tu interpoles seulement le point regardé, elle bascule vers l'avant : c'est désagréable.
+4. **L'image suit la main.** Depuis la place, glisser vers la droite fait venir à droite ce qui était au centre, comme quand on tire une photo. Vérifie le signe à l'écran.
+5. **Le plan se regarde de biais.** Une caméra à 55° au-dessus de l'horizon montre la hauteur des tribunes. À 70° et plus, le lieu a l'air d'une assiette.
+
+## La caméra
+
+Chaque état donne une cible : position, point regardé, angle de champ.
+
+```js
+// plan : orbite. az = tour, el = hauteur (0,95 rad ≈ 55°), r = distance ≈ 2,3 × la demi-longueur extérieure du lieu
+//        zoom à la molette entre 0,35 × r et 1,4 × r
+// bloc : devant le siège du milieu (le plus proche du centre du bloc), reculé de 1,2 × la largeur du bloc, 16 m au plus, 6 m plus haut, champ 48°
+// siege : à 1,4 m au-dessus du sol du rang, regard droit devant le siège, 0,15 rad sous l'horizon, champ 62°
+//         avec une scène : le regard vise le milieu de la scène, à 1,6 m de haut
+```
+
+Un changement d'état lance un vol : 1,2 s entre plan et bloc, 1,9 s entre bloc et place. Pendant un vol, interpole la position avec une courbe douce (lente, rapide, lente).
+
+Le demi-tour à plat : calcule l'angle horizontal et l'angle vertical du regard au départ et à l'arrivée. Interpole ces deux angles, pas le point regardé.
+
+## Les pièges
+
+1. **Clic ou glisser.** Au-delà de 4 points de déplacement, c'est un glisser. Mesure la distance depuis le point d'appui, pas entre deux mouvements. Sinon un glisser lent est pris pour un clic et ouvre un bloc.
+2. **Pas de clic sur le lieu pendant un vol.** Ignore les clics sur le canvas tant que la caméra vole. Les flèches et le bouton retour restent actifs.
+3. **Le bloc voisin.** Choisis-le par sa position dans le lieu, pas par sa position à l'écran : l'écran bouge pendant le vol. Calcule la droite de celui qui regarde le bloc depuis le terrain, puis prends parmi `bloc + 1` et `bloc - 1` celui qui est de ce côté. Dans un lieu ouvert, cache la flèche au dernier bloc.
+4. **Le toit, si tu en poses un.** Cache-le sur le plan, sinon il couvre les places. Fais-le apparaître seulement quand la caméra est passée dessous. S'il apparaît plus tôt, la caméra le traverse et l'écran se remplit de sa couleur.
+5. **L'heure.** Ne lis pas l'horloge du navigateur dans la logique. Passe l'heure en paramètre (`pas(ms)`). Tu pourras ainsi rejouer un parcours image par image.
+
+## L'interface
+
+Peu de pièces, toutes en HTML par-dessus le canvas :
+1. Une étiquette qui suit la souris : « Bloc M30 · dès 150 € », puis « Rang 10 · Place 14 ».
+2. Une carte en bas à gauche : tribune, bloc, rang, place, prix, bouton. Depuis la place, le bouton dit « Réserver » : il ajoute la place aux billets et l'affiche en haut (« Mes billets · 1 »).
+3. Un bouton retour en haut à gauche, qui dit où il ramène : « ← Bloc M30 » ou « ← Plan du lieu ».
+4. Deux flèches rondes sur les côtés, dans l'état `bloc`.
+
+Mets `pointer-events: none` sur le calque de l'interface et `pointer-events: auto` sur les seuls boutons. Sinon l'interface vole les clics du canvas.

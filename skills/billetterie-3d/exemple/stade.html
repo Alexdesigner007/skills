@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Stade de la Plaine | Billetterie</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #04060c; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-weight: 800; color: #fff; }
+  canvas { position: absolute; inset: 0; }
+  .ui { position: absolute; inset: 0; pointer-events: none; }
+  .barre { position: absolute; top: 0; left: 0; right: 0; height: 84px; display: flex; align-items: center; padding: 0 44px; gap: 40px;
+           background: linear-gradient(#04060ce6, #04060c00); }
+  .logo { font-size: 30px; letter-spacing: -0.04em; display: flex; align-items: center; gap: 12px; }
+  .logo i { width: 30px; height: 30px; border-radius: 50%; border: 5px solid #fff; display: inline-block; }
+  .logo small { font-size: 16px; opacity: .55; letter-spacing: 0; margin-left: 6px; }
+  .nav { display: flex; gap: 30px; font-size: 17px; opacity: .75; letter-spacing: -0.01em; }
+  .nav b { opacity: 1; color: #fff; border-bottom: 2px solid #fff; padding-bottom: 4px; }
+  .match { margin-left: auto; font-size: 18px; padding: 10px 20px; border-radius: 40px; background: #ffffff14; border: 1px solid #ffffff2a; }
+  .panier { font-size: 18px; padding: 10px 22px; border-radius: 40px; background: #fff; color: #04060c; }
+  .carte { position: absolute; left: 44px; bottom: 150px; width: 420px; padding: 28px; border-radius: 22px;
+           background: #0b1020cc; border: 1px solid #ffffff22; backdrop-filter: blur(14px); }
+  .carte .sur { font-size: 15px; opacity: .6; letter-spacing: 0.02em; }
+  .carte h2 { font-size: 40px; letter-spacing: -0.05em; margin: 6px 0 16px; }
+  .carte .lignes { display: flex; gap: 22px; font-size: 18px; opacity: .85; margin-bottom: 22px; }
+  .carte .prix { display: flex; align-items: center; justify-content: space-between; }
+  .carte .prix span { font-size: 34px; letter-spacing: -0.04em; }
+  .carte .btn { font-size: 18px; padding: 14px 22px; border-radius: 40px; background: #e9d6a6; color: #04060c; }
+  .etiquette { position: absolute; transform: translate(-50%, -130%); padding: 10px 16px; border-radius: 30px; font-size: 18px;
+               background: #e9d6a6; color: #04060c; white-space: nowrap; }
+  .etiquette::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #e9d6a6; }
+  .vue { position: absolute; top: 110px; left: 50%; transform: translateX(-50%); font-size: 18px; padding: 10px 22px; border-radius: 40px;
+         background: #04060ccc; border: 1px solid #ffffff33; }
+  .bandeau { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; align-items: center; overflow: hidden;
+             background: #0d1a4a; border-top: 2px solid #3a5bff; font-size: 26px; letter-spacing: -0.02em; white-space: nowrap; }
+  .bandeau div { display: flex; gap: 60px; padding-left: 40px; }
+  .cache { display: none !important; }
+  .btn, .retour, .fleche { pointer-events: auto; cursor: pointer; }
+  .fleche { position: absolute; top: 50%; margin-top: -36px; width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 44px; line-height: 1; padding-bottom: 6px; background: #04060ccc; border: 1px solid #ffffff44; }
+  .fleche:hover { background: #ffffff; color: #04060c; }
+  #prec { left: 44px; } #suiv { right: 44px; }
+  .retour { position: absolute; top: 110px; left: 44px; font-size: 18px; padding: 10px 22px; border-radius: 40px; background: #ffffff; color: #04060c; }
+  .aide { position: absolute; top: 110px; right: 44px; font-size: 16px; padding: 10px 18px; border-radius: 40px; background: #04060ccc; border: 1px solid #ffffff22; opacity: .8; }
+  body.site { cursor: grab; }
+  body.site.tire { cursor: grabbing; }
+  body.site.survol { cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="ui">
+  <div class="barre">
+    <div class="logo"><i></i>LA PLAINE<small>Billetterie</small></div>
+    <div class="nav"><b>Plan du stade</b><span>Matchs</span><span>Hospitalités</span><span>Accès</span></div>
+    <div class="match">France · Galles</div>
+    <div class="panier" id="panier">Mes billets</div>
+  </div>
+  <div class="vue cache" id="vue">Vue depuis ta place</div>
+  <div class="retour cache" id="retour">← Plan du stade</div>
+  <div class="fleche cache" id="prec">‹</div>
+  <div class="fleche cache" id="suiv">›</div>
+  <div class="aide cache" id="aide">Glisse pour tourner · molette pour zoomer · clique un bloc</div>
+  <div class="etiquette cache" id="etiq"></div>
+  <div class="carte cache" id="carte">
+    <div class="sur" id="c-sur"></div>
+    <h2 id="c-titre"></h2>
+    <div class="lignes"><span id="c-rang"></span><span id="c-place"></span><span id="c-vue"></span></div>
+    <div class="prix"><span id="c-prix"></span><div class="btn" id="c-btn"></div></div>
+  </div>
+  <div class="bandeau"><div id="defile"></div></div>
+</div>
+
+<script src="vendor/three.global.js"></script>
+<script>
+const T = THREE;
+const W = 1920, H = 1080;
+
+// ---------- Rendu ----------
+const renderer = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = T.SRGBColorSpace;
+
+const scene = new T.Scene();
+scene.background = new T.Color('#020308');
+scene.fog = new T.Fog('#020308', 480, 1100);
+const camera = new T.PerspectiveCamera(40, W / H, 0.5, 1500);
+
+// hasard reproductible (mêmes textures à chaque rendu)
+let graine = 7;
+const alea = () => { graine = (graine + 0x6D2B79F5) | 0; let x = Math.imul(graine ^ graine >>> 15, 1 | graine); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+function bruit(n, bas, ampl) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'); const im = g.createImageData(n, n);
+  for (let i = 0; i < n * n; i++) { const v = bas + alea() * ampl; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); return cv;
+}
+const clair = (hex, k) => new T.Color(hex).multiplyScalar(k);
+
+// nuit de match : la pelouse renvoie la lumière vers les tribunes, le reste est dans une pénombre bleue
+const hemi = new T.HemisphereLight('#7f90d8', '#2a3350', 1.15); scene.add(hemi);
+const amb = new T.AmbientLight('#ffffff', 0.55); scene.add(amb);
+const coeurs = [-36, 36].map(x => { const l = new T.PointLight('#dcefe2', 6000, 0, 2); l.position.set(x, 26, 0); scene.add(l); return l; });
+const soleil = new T.DirectionalLight('#dfe6ff', 0.7); soleil.position.set(60, 160, 40); scene.add(soleil);
+const contre = new T.DirectionalLight('#7f98ff', 0.5); contre.position.set(-80, 90, -120); scene.add(contre);
+
+// ---------- Halo des lumières (bloom écrit à la main) ----------
+const rtScene = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType, samples: 4 });
+const niveaux = [2, 4, 8, 16].map(d => {
+  const o = { type: T.HalfFloatType, depthBuffer: false }, w = Math.round(W / d), h = Math.round(H / d);
+  return { a: new T.WebGLRenderTarget(w, h, o), b: new T.WebGLRenderTarget(w, h, o) };
+});
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const shader = (uniforms, fragmentShader, toneMapped) => new T.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, toneMapped });
+const matSeuil = shader({ tex: { value: null }, seuil: { value: 1 } }, `
+  varying vec2 vUv; uniform sampler2D tex; uniform float seuil;
+  void main(){ vec3 c = min(texture2D(tex, vUv).rgb, vec3(12.)); float l = max(c.r, max(c.g, c.b));
+    if (seuil > 0.) c *= smoothstep(seuil, seuil + 0.6, l); gl_FragColor = vec4(c, 1.); }`, false);
+const matFlou = shader({ tex: { value: null }, dir: { value: new T.Vector2() } }, `
+  varying vec2 vUv; uniform sampler2D tex; uniform vec2 dir;
+  void main(){ vec3 c = texture2D(tex, vUv).rgb * 0.227027;
+    c += (texture2D(tex, vUv + dir * 1.).rgb + texture2D(tex, vUv - dir * 1.).rgb) * 0.1945946;
+    c += (texture2D(tex, vUv + dir * 2.).rgb + texture2D(tex, vUv - dir * 2.).rgb) * 0.1216216;
+    c += (texture2D(tex, vUv + dir * 3.).rgb + texture2D(tex, vUv - dir * 3.).rgb) * 0.054054;
+    c += (texture2D(tex, vUv + dir * 4.).rgb + texture2D(tex, vUv - dir * 4.).rgb) * 0.016216;
+    gl_FragColor = vec4(c, 1.); }`, false);
+const matFinal = shader({ tScene: { value: rtScene.texture }, b0: { value: niveaux[0].a.texture }, b1: { value: niveaux[1].a.texture }, b2: { value: niveaux[2].a.texture }, b3: { value: niveaux[3].a.texture }, force: { value: 0.5 }, vig: { value: 0.9 } }, `
+  varying vec2 vUv; uniform sampler2D tScene, b0, b1, b2, b3; uniform float force, vig;
+  void main(){ vec3 c = texture2D(tScene, vUv).rgb;
+    c += (texture2D(b0, vUv).rgb * 0.5 + texture2D(b1, vUv).rgb * 0.5 + texture2D(b2, vUv).rgb * 0.45 + texture2D(b3, vUv).rgb * 0.4) * force;
+    vec2 q = vUv - 0.5; c *= 1. - vig * dot(q, q);
+    gl_FragColor = vec4(c, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`, true);
+const fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsScene = new T.Scene(), fsMesh = new T.Mesh(new T.PlaneGeometry(2, 2), matFinal);
+fsMesh.frustumCulled = false; fsScene.add(fsMesh);
+function passe(mat, cible) { fsMesh.material = mat; renderer.setRenderTarget(cible); renderer.render(fsScene, fsCam); }
+function capter() { ambiance(); renderer.setRenderTarget(rtScene); renderer.render(scene, camera); } // la scène, sans halo
+function finir(image) { // halo des lumières, puis image finale
+  let src = image; matFinal.uniforms.tScene.value = image;
+  niveaux.forEach((n, i) => {
+    matSeuil.uniforms.tex.value = src; matSeuil.uniforms.seuil.value = i === 0 ? 1.0 : 0; passe(matSeuil, n.a);
+    matFlou.uniforms.tex.value = n.a.texture; matFlou.uniforms.dir.value.set(1 / n.a.width, 0); passe(matFlou, n.b);
+    matFlou.uniforms.tex.value = n.b.texture; matFlou.uniforms.dir.value.set(0, 1 / n.a.height); passe(matFlou, n.a);
+    src = n.a.texture;
+  });
+  passe(matFinal, null);
+}
+function rendu() { capter(); finir(rtScene.texture); }
+
+// ---------- Forme du stade : ovale « rectangle arrondi » ----------
+const N = 360;           // points par anneau
+const A0 = 80, B0 = 47;  // bord intérieur de la tribune basse (m)
+const EXP = 2.7;         // plus grand = plus rectangulaire
+function pt(th, d) {
+  const c = Math.cos(th), s = Math.sin(th);
+  const x = (A0 + d) * Math.sign(c) * Math.pow(Math.abs(c), 2 / EXP);
+  const z = (B0 + d) * Math.sign(s) * Math.pow(Math.abs(s), 2 / EXP);
+  return [x, z];
+}
+// tableau d'abscisse curviligne pour un décalage d
+function anneau(d) {
+  const p = [], cum = [0];
+  for (let i = 0; i <= N; i++) p.push(pt((i / N) * Math.PI * 2, d));
+  for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  return { p, cum, L: cum[N] };
+}
+function surAnneau(r, s) { // point et tangente à l'abscisse s
+  s = ((s % r.L) + r.L) % r.L;
+  let i = 1; while (r.cum[i] < s) i++;
+  const f = (s - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1]);
+  const a = r.p[i - 1], b = r.p[i];
+  return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, tx: b[0] - a[0], tz: b[1] - a[1] };
+}
+
+// Trois tribunes : décalage du premier rang, nombre de rangs, hauteur du premier rang, montée par rang
+const TRIBUNES = [
+  { nom: 'B', d0: 1.5,  rangs: 30, h0: 1.0,  dh: 0.42, blocs: 36 },
+  { nom: 'M', d0: 24.5, rangs: 18, h0: 17.5, dh: 0.52, blocs: 40 },
+  { nom: 'H', d0: 37.5, rangs: 36, h0: 29.5, dh: 0.58, blocs: 44 },
+];
+const PAS = 0.85, LARGEUR = 0.56, ALLEE = 1.3;
+
+// gradins en béton : grain, marches lisibles, ombre au pied de chaque contremarche
+const cibles = [];
+function textureGrain() {
+  const cv = bruit(256, 200, 55), g = cv.getContext('2d');
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(0,0,0,${0.05 + alea() * 0.12})`; g.fillRect(alea() * 256, alea() * 256, 1 + alea() * 3, 1 + alea() * 2); }
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, 2, 256); // joint de dilatation
+  const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const beton = new T.MeshLambertMaterial({ color: '#9aa2bd', map: textureGrain(), vertexColors: true, side: T.DoubleSide });
+const betonSombre = new T.MeshLambertMaterial({ color: '#1d2130', side: T.DoubleSide });
+function gradins(tr) {
+  const pos = [], col = [], uv = [];
+  const quad = (a, b, c, d, ca, cb, cc, cd, ua, ub, uc, ud) => {
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    [ca, cb, cc, ca, cc, cd].forEach(v => col.push(v, v, v));
+    uv.push(...ua, ...ub, ...uc, ...ua, ...uc, ...ud);
+  };
+  for (let r = 0; r < tr.rangs; r++) {
+    const d1 = tr.d0 + r * PAS - PAS * 0.5, d2 = d1 + PAS;
+    const h = tr.h0 + r * tr.dh - 0.25, hn = h + tr.dh, v = r * 0.37;
+    for (let i = 0; i < N; i++) {
+      const th1 = (i / N) * Math.PI * 2, th2 = ((i + 1) / N) * Math.PI * 2, u1 = i * 0.5, u2 = u1 + 0.5;
+      const [x1, z1] = pt(th1, d1), [x2, z2] = pt(th2, d1), [x3, z3] = pt(th2, d2), [x4, z4] = pt(th1, d2);
+      // marche : claire au nez, sombre au pied de la contremarche suivante
+      quad([x1, h, z1], [x4, h, z4], [x3, h, z3], [x2, h, z2], 1.0, 0.42, 0.42, 1.0, [u1, v], [u1, v + 0.3], [u2, v + 0.3], [u2, v]);
+      // contremarche : sombre en bas, plus claire en haut
+      quad([x4, h, z4], [x4, hn, z4], [x3, hn, z3], [x3, h, z3], 0.32, 0.78, 0.78, 0.32, [u1, v + 0.3], [u1, v + 0.5], [u2, v + 0.5], [u2, v + 0.3]);
+    }
+  }
+  // façade avant de la tribune (balcon)
+  const dF = tr.d0 - PAS * 0.5, hF = tr.h0 - 0.25, bas = hF - (tr.nom === 'B' ? 1.0 : 3.2);
+  for (let i = 0; i < N; i++) {
+    const [x1, z1] = pt((i / N) * Math.PI * 2, dF), [x2, z2] = pt(((i + 1) / N) * Math.PI * 2, dF), u1 = i * 0.5, u2 = u1 + 0.5;
+    quad([x1, bas, z1], [x2, bas, z2], [x2, hF + 1.1, z2], [x1, hF + 1.1, z1], 0.4, 0.4, 0.85, 0.85, [u1, 0], [u2, 0], [u2, 1], [u1, 1]);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const m = new T.Mesh(g, beton); scene.add(m); cibles.push(m);
+}
+TRIBUNES.forEach(gradins);
+
+// bandeaux lumineux sur les façades des tribunes M et H
+function bandeauFacade(d, h, couleur, epaisseur) {
+  const pos = [];
+  for (let i = 0; i < N; i++) {
+    const [x1, z1] = pt((i / N) * Math.PI * 2, d), [x2, z2] = pt(((i + 1) / N) * Math.PI * 2, d);
+    pos.push(x1, h, z1, x2, h, z2, x2, h + epaisseur, z2, x1, h, z1, x2, h + epaisseur, z2, x1, h + epaisseur, z1);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ color: couleur, side: T.DoubleSide, fog: false })));
+}
+bandeauFacade(TRIBUNES[1].d0 - PAS * 0.5 - 0.05, TRIBUNES[1].h0 - 2.6, clair('#2f56ff', 2.6), 1.2);
+bandeauFacade(TRIBUNES[2].d0 - PAS * 0.5 - 0.05, TRIBUNES[2].h0 - 2.6, clair('#2f56ff', 2.6), 1.2);
+
+// ---------- Sièges ----------
+// coque en plastique moulé, regardant vers +z local : assise creusée, dossier galbé, coins arrondis
+function coqueSiege() {
+  const prof = [ // hauteur, profondeur, demi-largeur, part de dossier (0 = assise, 1 = dossier)
+    [0.385, 0.235, 0.200, 0], [0.425, 0.205, 0.232, 0], [0.440, 0.060, 0.240, 0], [0.432, -0.090, 0.240, 0],
+    [0.455, -0.175, 0.238, 0.5], [0.540, -0.212, 0.240, 1], [0.700, -0.236, 0.240, 1], [0.860, -0.248, 0.232, 1], [0.930, -0.240, 0.196, 1]];
+  const U = [-1, -0.55, 0, 0.55, 1], pos = [], idx = [];
+  prof.forEach(([y, z, w, k]) => U.forEach(u => pos.push(u * w, y + (1 - k) * 0.03 * u * u, z + k * 0.045 * u * u)));
+  for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < U.length - 1; i++) {
+    const a = j * U.length + i, b = a + 1, c = a + U.length, d = c + 1; idx.push(a, b, d, a, d, c);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const geoSiege = coqueSiege();
+const sieges = []; // {x,y,z,ry,tribune,bloc,rang,n}
+TRIBUNES.forEach(tr => {
+  for (let r = 0; r < tr.rangs; r++) {
+    const d = tr.d0 + r * PAS + 0.05;
+    const an = anneau(d);
+    const longBloc = an.L / tr.blocs;
+    for (let b = 0; b < tr.blocs; b++) {
+      const debut = b * longBloc + ALLEE, fin = (b + 1) * longBloc;
+      let n = 0;
+      for (let s = debut; s < fin - LARGEUR * 0.5; s += LARGEUR) {
+        const q = surAnneau(an, s);
+        let nx = -q.tz, nz = q.tx; // normale
+        if (nx * q.x + nz * q.z > 0) { nx = -nx; nz = -nz; } // vers le centre
+        sieges.push({ x: q.x, y: tr.h0 + r * tr.dh - 0.25, z: q.z, ry: Math.atan2(nx, nz), tribune: tr.nom, bloc: b, rang: r, n: n++ });
+      }
+    }
+  }
+});
+const matSiege = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.36, metalness: 0, side: T.DoubleSide });
+const inst = new T.InstancedMesh(geoSiege, matSiege, sieges.length);
+const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e3 = new T.Euler(), un = new T.Vector3(1, 1, 1);
+const TONS = [new T.Color('#7381ad'), new T.Color('#808fbc'), new T.Color('#6876a1')];
+const OR = new T.Color('#ffcf70').multiplyScalar(1.15);
+// teinte de chaque siège : un ton par bloc, plus une petite variation d'un siège à l'autre
+const base = sieges.map(s => TONS[s.bloc % 3].clone().multiplyScalar(0.86 + alea() * 0.28));
+sieges.forEach((s, i) => {
+  e3.set(0, s.ry, 0); q4.setFromEuler(e3);
+  m4.compose(new T.Vector3(s.x, s.y, s.z), q4, un);
+  inst.setMatrixAt(i, m4);
+  inst.setColorAt(i, base[i]);
+});
+scene.add(inst);
+
+
+// ---------- Pelouse et piste bleue (texture dessinée) ----------
+const PL = 170, PW = 104; // sol du fond du stade
+function texturePelouse() {
+  const cv = document.createElement('canvas'); cv.width = 3400; cv.height = 2080;
+  const g = cv.getContext('2d'); const k = cv.width / PL;
+  const X = x => (x + PL / 2) * k, Z = z => (z + PW / 2) * k;
+  const grain = (alpha) => { g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(bruit(256, 70, 116), 'repeat'); g.fillRect(0, 0, cv.width, cv.height); g.restore(); };
+  // piste bleue autour de la pelouse
+  g.fillStyle = '#1a369c'; g.fillRect(0, 0, cv.width, cv.height); grain(0.10);
+  // herbe : bandes de tonte dans les deux sens, grain, nappes de lumière
+  g.save(); g.beginPath(); g.roundRect(X(-58.5), Z(-37.5), 117 * k, 75 * k, 7 * k); g.clip();
+  for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#2c8234' : '#35923c'; g.fillRect(X(-60 + i * 5), 0, 5 * k + 1, cv.height); }
+  g.globalAlpha = 0.045; for (let j = 0; j < 16; j++) { g.fillStyle = j % 2 ? '#000' : '#fff'; g.fillRect(0, Z(-40 + j * 5), cv.width, 5 * k); } g.globalAlpha = 1;
+  grain(0.30);
+  [[-32, -15], [32, -15], [-32, 15], [32, 15], [0, 0]].forEach(([x, z]) => {
+    const r = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), 36 * k); r.addColorStop(0, 'rgba(255,255,215,0.10)'); r.addColorStop(1, 'rgba(255,255,215,0)');
+    g.fillStyle = r; g.fillRect(0, 0, cv.width, cv.height);
+  });
+  g.strokeStyle = '#fbfdf8'; g.lineWidth = 0.2 * k; g.lineCap = 'butt';
+  const ligne = (x1, z1, x2, z2, tiret) => { g.setLineDash(tiret ? [tiret * k, tiret * k] : []); g.beginPath(); g.moveTo(X(x1), Z(z1)); g.lineTo(X(x2), Z(z2)); g.stroke(); };
+  const L2 = 50, M = 56, W2 = 35;
+  ligne(-M, -W2, M, -W2); ligne(-M, W2, M, W2);           // touches
+  ligne(-M, -W2, -M, W2); ligne(M, -W2, M, W2);           // ballon mort
+  [-L2, L2, -28, 28, 0].forEach(x => ligne(x, -W2, x, W2)); // essais, 22, milieu
+  [-10, 10].forEach(x => ligne(x, -W2, x, W2, 1.2));        // 10 m
+  [-L2 + 5, L2 - 5].forEach(x => ligne(x, -W2, x, W2, 1.0)); // 5 m
+  [-W2 + 5, W2 - 5, -W2 + 15, W2 - 15].forEach(z => ligne(-L2, z, L2, z, 1.0));
+  g.restore();
+  // les bords du sol tombent dans l'ombre des tribunes
+  const o = g.createRadialGradient(cv.width / 2, cv.height / 2, 46 * k, cv.width / 2, cv.height / 2, 96 * k);
+  o.addColorStop(0, 'rgba(0,0,14,0)'); o.addColorStop(1, 'rgba(0,0,14,0.62)'); g.fillStyle = o; g.fillRect(0, 0, cv.width, cv.height);
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t;
+}
+const pelouse = new T.Mesh(new T.PlaneGeometry(PL, PW), new T.MeshBasicMaterial({ map: texturePelouse(), color: new T.Color(1.35, 1.35, 1.35) }));
+pelouse.rotation.x = -Math.PI / 2; scene.add(pelouse);
+// sol autour du stade : sombre, avec une lueur près des murs
+function textureAlentours() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+  const r = g.createRadialGradient(256, 256, 30, 256, 256, 150); r.addColorStop(0, '#121c40'); r.addColorStop(1, '#020308');
+  g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+}
+const sol = new T.Mesh(new T.PlaneGeometry(1600, 1600), new T.MeshBasicMaterial({ map: textureAlentours() }));
+sol.rotation.x = -Math.PI / 2; sol.position.y = -0.6; scene.add(sol);
+
+// poteaux en H avec leurs protections bleues
+function poteaux(x) {
+  const blanc = new T.MeshBasicMaterial({ color: clair('#ffffff', 1.5) });
+  const mousse = new T.MeshBasicMaterial({ color: clair('#2f56ff', 1.6) });
+  [-2.8, 2.8].forEach(z => {
+    const m = new T.Mesh(new T.CylinderGeometry(0.10, 0.14, 16, 12), blanc); m.position.set(x, 8, z); scene.add(m);
+    const p = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 2.2, 16), mousse); p.position.set(x, 1.1, z); scene.add(p);
+  });
+  const barre = new T.Mesh(new T.CylinderGeometry(0.10, 0.10, 5.6, 12), blanc);
+  barre.rotation.x = Math.PI / 2; barre.position.set(x, 3, 0); scene.add(barre);
+}
+poteaux(-50); poteaux(50);
+
+// panneaux lumineux au bord de la pelouse (texte, sans logo)
+function textureTexte(txt, w, h, fond, coul, taille) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+  g.fillStyle = fond; g.fillRect(0, 0, w, h);
+  g.fillStyle = coul; g.font = `800 ${taille}px system-ui, sans-serif`; g.textBaseline = 'middle';
+  let x = 20; while (x < w) { g.fillText(txt, x, h / 2 + 2); x += g.measureText(txt).width + 80; }
+  const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+}
+function anneauRect(a, b, r) { // rectangle aux coins arrondis, même forme de données qu'anneau()
+  const p = [], cum = [0];
+  [[a - r, b - r], [-a + r, b - r], [-a + r, -b + r], [a - r, -b + r]].forEach(([cx, cz], q) => {
+    for (let i = 0; i <= 12; i++) { const an = (q + i / 12) * Math.PI / 2; p.push([cx + Math.cos(an) * r, cz + Math.sin(an) * r]); }
+  });
+  p.push(p[0]);
+  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  return { p, cum, L: cum[cum.length - 1] };
+}
+let panneauxTex;
+function panneaux() {
+  panneauxTex = textureTexte('STADE DE LA PLAINE', 4096, 64, '#0b1a5c', '#ffffff', 40);
+  panneauxTex.wrapS = T.RepeatWrapping; panneauxTex.repeat.set(3, 1);
+  const r = anneauRect(60.5, 39.5, 10); const pos = [], uv = [];
+  for (let i = 0; i < r.p.length - 1; i++) {
+    const a = r.p[i], b = r.p[i + 1], u1 = -r.cum[i] / r.L, u2 = -r.cum[i + 1] / r.L; // sens inversé : le texte se lit depuis les tribunes
+    pos.push(a[0], 0, a[1], b[0], 0, b[1], b[0], 1.0, b[1], a[0], 0, a[1], b[0], 1.0, b[1], a[0], 1.0, a[1]);
+    uv.push(u1, 0, u2, 0, u2, 1, u1, 0, u2, 1, u1, 1);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: panneauxTex, color: new T.Color(2, 2, 2), side: T.DoubleSide })));
+}
+
+// ---------- Toit suspendu : anneau de verre et de métal, éclairé par dessous ----------
+// Le toit s'efface quand la caméra monte : la vue de dessus montre toutes les places.
+const toitG = new T.Group(); scene.add(toitG);
+const toitMats = []; let toitForce = null, toitCible = 0;
+const tm = m => { m.transparent = true; m.userData.o = m.opacity; toitMats.push(m); return m; };
+function ambiance() {
+  const k = toitForce !== null ? toitForce : 0;
+  // vue de dessus plus sombre ; lum = part de lumière allumée (1 = tout allumé)
+  hemi.intensity = (0.34 + 0.81 * k) * (0.12 + 0.88 * lum.trib); amb.intensity = (0.14 + 0.41 * k) * (0.12 + 0.88 * lum.trib);
+  coeurs.forEach(l => { l.intensity = (7500 - 1500 * k) * lum.trib * lum.pel; });
+  soleil.intensity = 0.7 * lum.trib; contre.intensity = 0.5 * lum.trib; pelouse.material.color.setScalar(1.35 * (0.05 + 0.95 * lum.pel));
+  toitG.visible = k > 0.01; toitMats.forEach(m => { m.opacity = m.userData.o * k; });
+}
+function couronne(pos, col, d1, d2, h1, h2, c1, c2) {
+  for (let i = 0; i < N; i++) {
+    const th1 = (i / N) * Math.PI * 2, th2 = ((i + 1) / N) * Math.PI * 2;
+    const [a1, b1] = pt(th1, d1), [a2, b2] = pt(th2, d1), [e1, f1] = pt(th1, d2), [e2, f2] = pt(th2, d2);
+    pos.push(a1, h1, b1, e1, h2, f1, e2, h2, f2, a1, h1, b1, e2, h2, f2, a2, h1, b2);
+    col.push(...c1, ...c2, ...c2, ...c1, ...c2, ...c1);
+  }
+}
+function bandeauAnneau(d, h, ep, mat) {
+  const pos = [];
+  for (let i = 0; i < N; i++) {
+    const [x1, z1] = pt((i / N) * Math.PI * 2, d), [x2, z2] = pt(((i + 1) / N) * Math.PI * 2, d);
+    pos.push(x1, h, z1, x2, h, z2, x2, h + ep, z2, x1, h, z1, x2, h + ep, z2, x1, h + ep, z1);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  toitG.add(new T.Mesh(g, mat));
+}
+function toit() {
+  const dIn = 8, dOut = 74, h = 50.5, hh = d => h + 2 * (d - dIn) / (dOut - dIn);
+  const nappe = (pos, col, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); toitG.add(new T.Mesh(g, mat)); };
+  // bande de verre du bord intérieur
+  let pos = [], col = [];
+  couronne(pos, col, dIn, dIn + 9, hh(dIn), hh(dIn + 9), [0.75, 0.85, 1.1], [0.4, 0.5, 0.75]);
+  nappe(pos, col, tm(new T.MeshBasicMaterial({ vertexColors: true, opacity: 0.3, side: T.DoubleSide, depthWrite: false })));
+  // sous-face en métal, chaude près des lampes, sombre vers l'extérieur
+  pos = []; col = [];
+  const S = [[dIn + 9, [0.36, 0.26, 0.15]], [dIn + 24, [0.30, 0.21, 0.12]], [dIn + 42, [0.14, 0.10, 0.09]], [dOut, [0.03, 0.03, 0.05]]];
+  for (let k = 0; k < S.length - 1; k++) couronne(pos, col, S[k][0], S[k + 1][0], hh(S[k][0]), hh(S[k + 1][0]), S[k][1], S[k + 1][1]);
+  nappe(pos, col, tm(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })));
+  // structure métallique fine : poutres en rayons et cercles
+  const acier = tm(new T.MeshBasicMaterial({ color: clair('#b08a52', 0.95), side: T.DoubleSide }));
+  const geoPoutre = new T.BoxGeometry(0.28, 0.34, 1);
+  for (let k = 0; k < 72; k++) {
+    const th = (k / 72) * Math.PI * 2; const [x1, z1] = pt(th, dIn + 1.5), [x2, z2] = pt(th, dOut - 2);
+    const y1 = hh(dIn + 1.5) - 0.35, y2 = hh(dOut - 2) - 3.4;
+    const m = new T.Mesh(geoPoutre, acier); m.scale.z = Math.hypot(x2 - x1, y2 - y1, z2 - z1);
+    m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); m.lookAt(x2, y2, z2); toitG.add(m);
+  }
+  [20, 33, 46, 60].forEach(d => bandeauAnneau(d, hh(d) - 0.5 - 3 * (d - dIn) / (dOut - dIn), 0.4, acier));
+  // ligne de lumière du bord intérieur
+  bandeauAnneau(dIn, h - 0.7, 0.55, tm(new T.MeshBasicMaterial({ color: clair('#ffffff', 3.2), side: T.DoubleSide, fog: false })));
+  bandeauAnneau(dIn + 2, h - 1.0, 0.3, tm(new T.MeshBasicMaterial({ color: clair('#5f7dff', 2.6), side: T.DoubleSide, fog: false })));
+  // projecteurs blancs au bord, lampes chaudes dans la structure
+  const lampes = (d, y, n, tx, ty, coul, dec) => {
+    const im = new T.InstancedMesh(new T.BoxGeometry(tx, ty, tx), tm(new T.MeshBasicMaterial({ color: coul, fog: false })), n);
+    for (let k = 0; k < n; k++) { const [x, z] = pt(((k + dec) / n) * Math.PI * 2, d); m4.makeTranslation(x, y, z); im.setMatrixAt(k, m4); }
+    toitG.add(im);
+  };
+  lampes(dIn + 2.6, h - 0.5, 132, 1.0, 0.3, clair('#ffffff', 7), 0);
+  lampes(dIn + 15, hh(dIn + 15) - 1.2, 110, 0.6, 0.25, clair('#ffc27a', 5), 0.5);
+  lampes(dIn + 33, hh(dIn + 33) - 2.1, 110, 0.6, 0.25, clair('#ffc27a', 4), 0);
+}
+// ---------- Structure extérieure : toujours visible, elle dit « c'est un stade » même vu de dessus ----------
+function exterieur() {
+  const basic = (coul, k) => new T.MeshBasicMaterial({ color: clair(coul, k), side: T.DoubleSide });
+  const ruban = (d, h, ep, mat) => {
+    const pos = [];
+    for (let i = 0; i < N; i++) {
+      const [x1, z1] = pt((i / N) * Math.PI * 2, d), [x2, z2] = pt(((i + 1) / N) * Math.PI * 2, d);
+      pos.push(x1, h, z1, x2, h, z2, x2, h + ep, z2, x1, h, z1, x2, h + ep, z2, x1, h + ep, z1);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); scene.add(new T.Mesh(g, mat));
+  };
+  const nappe = (d1, d2, h1, h2, c1, c2) => {
+    const pos = [], col = []; couronne(pos, col, d1, d2, h1, h2, c1, c2);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })));
+  };
+  const points = (d, y, n, tx, ty, coul, k, dec) => {
+    const im = new T.InstancedMesh(new T.BoxGeometry(tx, ty, tx), new T.MeshBasicMaterial({ color: clair(coul, k) }), n);
+    for (let i = 0; i < n; i++) { const [x, z] = pt(((i + dec) / n) * Math.PI * 2, d); m4.makeTranslation(x, y, z); im.setMatrixAt(i, m4); }
+    scene.add(im);
+  };
+  // bord extérieur du toit : un anneau de métal cerclé de lumière, derrière le dernier rang
+  nappe(69.5, 78, 52.6, 53.0, [0.05, 0.06, 0.10], [0.20, 0.23, 0.36]);
+  ruban(78, 52.3, 0.7, basic('#d5ddff', 2.3));
+  ruban(69.5, 52.5, 0.25, basic('#5f7dff', 1.5));
+  // les 18 mâts qui portent le toit, avec leur feu en tête
+  const acier = basic('#8f97ad', 0.55);
+  for (let k = 0; k < 18; k++) {
+    const [x, z] = pt((k / 18) * Math.PI * 2 + 0.17, 79.5);
+    const m = new T.Mesh(new T.CylinderGeometry(0.7, 1.2, 66, 10), acier); m.position.set(x, 33, z); scene.add(m);
+  }
+  points(79.5, 66.6, 18, 1.6, 1.0, '#ffffff', 5, 0.17 / (Math.PI * 2) * 18);
+  // façade : colonnes de lumière et lignes d'étages
+  points(70.5, 25, 96, 0.5, 40, '#8fa6ff', 1.25, 0);
+  [13, 26, 39].forEach(y => ruban(70.4, y, 0.5, basic('#2f56ff', 1.1)));
+  // parvis : dalle claire au pied des murs, lampadaires, bord de l'esplanade
+  nappe(70, 104, 0.1, 0.1, [0.075, 0.095, 0.18], [0.02, 0.028, 0.06]);
+  nappe(104, 105, 0.12, 0.12, [0.10, 0.16, 0.5], [0.10, 0.16, 0.5]);
+  points(90, 6, 72, 0.8, 0.5, '#ffd9a0', 3.2, 0);
+  points(128, 7, 54, 0.9, 0.5, '#ffd9a0', 2.2, 0.5);
+}
+
+// mur extérieur (dos des tribunes)
+function murExterieur() {
+  const d = 70, pos = [];
+  for (let i = 0; i < N; i++) {
+    const [x1, z1] = pt((i / N) * Math.PI * 2, d), [x2, z2] = pt(((i + 1) / N) * Math.PI * 2, d);
+    pos.push(x1, 0, z1, x2, 0, z2, x2, 51, z2, x1, 0, z1, x2, 51, z2, x1, 51, z1);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  scene.add(new T.Mesh(g, betonSombre));
+}
+murExterieur();
+
+// écrans géants dans deux coins
+let ecranTex;
+function ecrans() {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 432; const g = cv.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 1024, 432); grd.addColorStop(0, '#1b3cff'); grd.addColorStop(1, '#0a1240');
+  g.fillStyle = grd; g.fillRect(0, 0, 1024, 432);
+  g.fillStyle = '#fff'; g.font = '800 120px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('FRANCE · GALLES', 512, 200);
+  g.font = '800 44px system-ui, sans-serif'; g.globalAlpha = 0.7; g.fillText('STADE DE LA PLAINE', 512, 330);
+  ecranTex = new T.CanvasTexture(cv); ecranTex.colorSpace = T.SRGBColorSpace;
+  [[0, 1], [Math.PI, 1]].forEach(([th]) => {
+    const [x, z] = pt(th, 26);
+    const m = new T.Mesh(new T.PlaneGeometry(26, 11), new T.MeshBasicMaterial({ map: ecranTex, color: new T.Color(1.8, 1.8, 1.8), fog: false }));
+    m.position.set(x, 42, z); m.lookAt(0, 30, 0); scene.add(m);
+  });
+}
+
+// ---------- Outils ----------
+const V = (x, y, z) => new T.Vector3(x, y, z);
+function oeil(c, haut = 1.4) { const s = c.siege; return V(s.x, s.y + haut, s.z); }
+function devantBloc(c, recul, haut) { // caméra face au bloc, côté pelouse
+  const s = c.siege, dx = Math.sin(s.ry), dz = Math.cos(s.ry);
+  return V(s.x + dx * recul, s.y + haut, s.z + dz * recul);
+}
+const lisse = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const $ = id => document.getElementById(id);
+const montre = (id, oui) => $(id).classList.toggle('cache', !oui);
+function ecranDe(v) { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; }
+function remplirCarte(c, vue) {
+  $('c-sur').textContent = c.sur; $('c-titre').textContent = c.titre;
+  $('c-rang').textContent = 'Rang ' + (c.rang + 1); $('c-place').textContent = 'Place ' + c.place; $('c-vue').textContent = c.vue;
+  $('c-prix').textContent = c.prix; $('c-btn').textContent = vue ? (c.reserve ? 'Ajouté à tes billets ✓' : 'Réserver') : 'Voir depuis ma place';
+}
+// la page fait 1920 × 1080 : dans une fenêtre, on la met à l'échelle (en rendu image par image, l'échelle vaut 1)
+let ech = 1, offX = 0, offY = 0;
+function ajuster() {
+  ech = Math.min(innerWidth / W, innerHeight / H); offX = (innerWidth - W * ech) / 2; offY = (innerHeight - H * ech) / 2;
+  document.body.style.transformOrigin = '0 0'; document.body.style.transform = `translate(${offX}px, ${offY}px) scale(${ech})`;
+  document.documentElement.style.background = '#04060c';
+}
+
+// ---------- Le site : un seul moteur, piloté par la souris ----------
+// Toutes les positions sont en points de la page (1920 × 1080). L'heure vient de pas(ms) : rien ne lit l'horloge du navigateur.
+const Site = (() => {
+  const blocs = new Map();
+  sieges.forEach((s, i) => { const k = s.tribune + s.bloc; if (!blocs.has(k)) blocs.set(k, []); blocs.get(k).push(i); });
+  const grille = new Map(), cle = (x, z) => Math.floor(x / 3) + ',' + Math.floor(z / 3);
+  sieges.forEach((s, i) => { const k = cle(s.x, s.z); if (!grille.has(k)) grille.set(k, []); grille.get(k).push(i); });
+  function siegeProche(p) {
+    let best = -1, dmin = 1e9; const cx = Math.floor(p.x / 3), cz = Math.floor(p.z / 3);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grille.get((cx + a) + ',' + (cz + b)) || []) {
+      const s = sieges[i], d = (s.x - p.x) ** 2 + (s.y - p.y) ** 2 * 4 + (s.z - p.z) ** 2; if (d < dmin) { dmin = d; best = i; }
+    }
+    return best;
+  }
+  function infosBloc(k) {
+    const idx = blocs.get(k), s0 = sieges[idx[0]], tr = s0.tribune;
+    const c = idx.reduce((a, i) => (a.x += sieges[i].x / idx.length, a.y += sieges[i].y / idx.length, a.z += sieges[i].z / idx.length, a), { x: 0, y: 0, z: 0 });
+    const ang = Math.atan2(c.z / B0, c.x / A0) * 180 / Math.PI; // 0 = Nord, ±180 = Sud, -90 = Ouest, 90 = Est
+    const cote = Math.abs(ang) < 35 ? 'Nord' : Math.abs(ang) > 145 ? 'Sud' : ang < 0 ? 'Ouest' : 'Est';
+    const fin = cote === 'Nord' || cote === 'Sud' ? 'Derrière les poteaux' : Math.abs(Math.abs(ang) - 90) < 22 ? 'Centrale' : 'Latérale';
+    // cinq catégories, comme une vraie billetterie : 1 = milieu centrale … 5 = haut derrière les poteaux
+    const cat = { B: { Centrale: 2, Latérale: 3 }, M: { Centrale: 1, Latérale: 2 }, H: { Centrale: 3, Latérale: 4 } }[tr][fin] || (tr === 'H' ? 5 : 4);
+    const prixBase = [150, 110, 80, 50, 25][cat - 1];
+    const rangs = Math.max(...idx.map(i => sieges[i].rang)) + 1;
+    const rangee = idx.filter(i => sieges[i].rang === Math.floor(rangs / 2));
+    const siege = sieges[rangee[Math.floor(rangee.length / 2)]];
+    return { k, idx, siege, ancre: siege, fin, ang, rang: Math.floor(rangs / 2), place: siege.n + 1, centre: new T.Vector3(c.x, c.y + 2, c.z),
+      titre: 'Bloc ' + tr + String(s0.bloc + 1).padStart(2, '0'), sur: 'Tribune ' + cote + ' · ' + fin + ' · Catégorie ' + cat,
+      prix: prixBase + ' €', vue: fin === 'Centrale' ? 'Vue centrale' : fin === 'Latérale' ? 'Vue de biais' : 'Vue dans l\'axe' };
+  }
+  // couleurs : survol bleu clair, bloc choisi doré, place choisie blanche
+  const CLAIR = new T.Color('#7d96ff'), PLACE = new T.Color('#ffffff').multiplyScalar(1.7);
+  let etat = 'plan', survol = null, choix = null, placeSurvol = -1, placeChoisie = -1, billets = 0;
+  function peindre(k, coul) { if (!k) return; blocs.get(k).forEach(i => inst.setColorAt(i, coul || base[i])); inst.instanceColor.needsUpdate = true; }
+  const peindreSiege = (i, coul) => { if (i < 0) return; inst.setColorAt(i, coul); inst.instanceColor.needsUpdate = true; };
+
+  // caméra : orbite autour du stade, face à un bloc, ou regard depuis un siège
+  let now = 0, vol = null, tire = null, bouge = false;
+  const orb = { az: 0, el: 0.95, r: 450, rC: 450 };
+  const vise = new T.Vector3(0, 4, 0), regard = { yaw: 0, pitch: -0.15 }, viseActuel = new T.Vector3();
+  function camPlan() { return { p: V(Math.sin(orb.az) * Math.cos(orb.el) * orb.r, Math.sin(orb.el) * orb.r, Math.cos(orb.az) * Math.cos(orb.el) * orb.r).add(vise), c: vise.clone(), f: 40 }; }
+  function camSiege() {
+    const o = oeil(choix), ry = choix.siege.ry + regard.yaw;
+    return { p: o, c: V(o.x + Math.sin(ry) * Math.cos(regard.pitch) * 30, o.y + Math.sin(regard.pitch) * 30, o.z + Math.cos(ry) * Math.cos(regard.pitch) * 30), f: 62 };
+  }
+  function camBloc() { const a = choix.ancre; return { p: devantBloc({ siege: a }, 16, 6), c: V(a.x, a.y + 0.6, a.z), f: 48 }; }
+  const cible = () => etat === 'plan' ? camPlan() : etat === 'bloc' ? camBloc() : camSiege();
+  function poserCamera(k) { camera.position.copy(k.p); viseActuel.copy(k.c); camera.fov = k.f; camera.updateProjectionMatrix(); camera.lookAt(k.c); }
+  function voler(duree) { vol = { a: { p: camera.position.clone(), c: viseActuel.clone(), f: camera.fov }, t0: now, d: duree }; }
+
+  function majInterface() {
+    const plan = etat === 'plan';
+    montre('aide', etat !== 'siege'); $('aide').textContent = plan ? 'Glisse pour tourner · molette pour zoomer · clique un bloc' : 'Clique ta place : la caméra t\'y emmène';
+    montre('retour', !plan); $('retour').textContent = etat === 'siege' ? '← ' + choix.titre : '← Plan du stade';
+    montre('prec', etat === 'bloc'); montre('suiv', etat === 'bloc'); montre('vue', etat === 'siege'); montre('carte', !!choix && !plan);
+    if (choix && !plan) {
+      remplirCarte(choix, etat === 'siege'); $('carte').style.opacity = 1;
+      const sans = etat === 'bloc' && !choix.choisie; // bloc ouvert, pas encore de place choisie
+      if (sans) { $('c-rang').textContent = 'Clique ta place'; $('c-place').textContent = ''; }
+      $('c-btn').classList.toggle('cache', sans);
+    }
+    document.querySelector('.nav b').textContent = plan ? 'Plan du stade' : choix.titre;
+    $('panier').textContent = billets ? 'Mes billets · ' + billets : 'Mes billets'; $('panier').style.background = billets ? '#e9d6a6' : '';
+  }
+  function aller(nouvel) {
+    const entre = (etat === 'bloc' && nouvel === 'siege') || (etat === 'siege' && nouvel === 'bloc');
+    etat = nouvel; voler(entre ? 1900 : 1200); vol.tourne = entre; majInterface();
+  }
+  // entre le bloc et la place : la caméra avance et pivote sur le côté (demi-tour à plat), sans basculer vers l'avant
+  const dirA = new T.Vector3(), dirB = new T.Vector3();
+  function tourner(k, f) {
+    dirA.subVectors(vol.a.c, vol.a.p).normalize(); dirB.subVectors(k.c, k.p).normalize();
+    const y0 = Math.atan2(dirA.x, dirA.z), y1 = Math.atan2(dirB.x, dirB.z), p0 = Math.asin(dirA.y), p1 = Math.asin(dirB.y);
+    let d = y1 - y0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI + 0.02) d += 2 * Math.PI;
+    const y = y0 + d * f, p = p0 + (p1 - p0) * f;
+    viseActuel.set(camera.position.x + Math.sin(y) * Math.cos(p) * 30, camera.position.y + Math.sin(p) * 30, camera.position.z + Math.cos(y) * Math.cos(p) * 30);
+  }
+  function effacerSurvol() { montre('etiq', false); document.body.classList.remove('survol'); }
+  function ouvrirBloc(k) {
+    peindre(choix && choix.k); peindre(survol); survol = null;
+    choix = infosBloc(k); peindre(choix.k, OR); effacerSurvol();
+    placeSurvol = -1; placeChoisie = -1; aller('bloc'); // aucune place allumée : seul le survol l'éclaire
+  }
+  function choisirPlace(i) {
+    peindreSiege(placeChoisie, OR); placeChoisie = i; peindreSiege(i, PLACE);
+    const s = sieges[i]; choix.siege = s; choix.rang = s.rang; choix.place = s.n + 1; choix.choisie = true; choix.reserve = false; majInterface();
+  }
+  function voisin(sens) { // sens = +1 : le bloc à droite de celui qui regarde depuis la pelouse
+    const tr = choix.k[0], n = TRIBUNES.find(t => t.nom === tr).blocs, b = Number(choix.k.slice(1));
+    const ry = choix.ancre.ry, dx = Math.cos(ry), dz = -Math.sin(ry);
+    const c = [tr + (b + 1) % n, tr + (b + n - 1) % n].map(k => { const p = infosBloc(k).centre; return { k, x: (p.x - choix.centre.x) * dx + (p.z - choix.centre.z) * dz }; }).sort((p, q) => p.x - q.x);
+    return sens > 0 ? c[1].k : c[0].k;
+  }
+  function versSiege() { regard.yaw = 0; regard.pitch = -0.15; effacerSurvol(); aller('siege'); }
+  function action(nom) { // les boutons de la page
+    if (nom === 'prec' && etat === 'bloc') ouvrirBloc(voisin(-1));
+    if (nom === 'suiv' && etat === 'bloc') ouvrirBloc(voisin(1));
+    if (nom === 'voir') { if (etat === 'bloc') versSiege(); else if (etat === 'siege' && !choix.reserve) { choix.reserve = true; billets++; majInterface(); } }
+    if (nom === 'retour') {
+      if (etat === 'siege') { peindreSiege(placeChoisie, OR); placeChoisie = -1; choix.choisie = false; aller('bloc'); return; } // de la place, on revient au bloc ; du bloc, au plan
+      peindre(choix && choix.k); choix = null; placeSurvol = placeChoisie = -1; effacerSurvol(); aller('plan');
+    }
+  }
+
+  // souris
+  const ray = new T.Raycaster(), souris = new T.Vector2(), pS = new T.Vector3();
+  const rayon = (x, y) => { souris.set(x / W * 2 - 1, -(y / H) * 2 + 1); ray.setFromCamera(souris, camera); };
+  function viser(x, y) { rayon(x, y); const h = ray.intersectObjects(cibles)[0]; return h ? siegeProche(h.point) : -1; }
+  function viserSiege(x, y) { // le siège du bloc que le rayon de la souris touche en premier
+    rayon(x, y); let best = -1, tmin = 1e9;
+    for (const i of choix.idx) {
+      const s = sieges[i]; pS.set(s.x, s.y + 0.66, s.z);
+      if (ray.ray.distanceSqToPoint(pS) > 0.16) continue;
+      const t = pS.sub(ray.ray.origin).dot(ray.ray.direction); if (t > 0 && t < tmin) { tmin = t; best = i; }
+    }
+    return best;
+  }
+  function appuyer(x, y) { tire = { x, y, x0: x, y0: y }; bouge = false; document.body.classList.add('tire'); }
+  function lacher(x, y) {
+    document.body.classList.remove('tire');
+    if (tire && !bouge && !vol) {
+      if (etat === 'plan') { const i = viser(x, y); if (i >= 0) ouvrirBloc(sieges[i].tribune + sieges[i].bloc); }
+      else if (etat === 'bloc') { const i = viserSiege(x, y); if (i >= 0) { placeSurvol = -1; choisirPlace(i); versSiege(); } }
+    }
+    tire = null;
+  }
+  function bouger(x, y) {
+    if (tire) {
+      const dx = (x - tire.x) * ech, dy = (y - tire.y) * ech; // en points d'écran, pour garder la même sensibilité à toute échelle
+      if ((Math.abs(x - tire.x0) + Math.abs(y - tire.y0)) * ech > 4) bouge = true; // distance depuis l'appui : un glisser lent reste un glisser
+      tire.x = x; tire.y = y;
+      if (etat === 'plan') { orb.az -= dx * 0.005; orb.el = Math.min(1.5, Math.max(0.25, orb.el + dy * 0.004)); }
+      if (etat === 'siege') { regard.yaw += dx * 0.004; regard.pitch = Math.min(0.5, Math.max(-0.8, regard.pitch + dy * 0.003)); }
+      return;
+    }
+    if (vol) return;
+    if (etat === 'bloc') {
+      const i = viserSiege(x, y);
+      document.body.classList.toggle('survol', i >= 0);
+      if (i !== placeSurvol) { if (placeSurvol >= 0 && placeSurvol !== placeChoisie) peindreSiege(placeSurvol, OR); placeSurvol = i; if (i >= 0 && i !== placeChoisie) peindreSiege(i, CLAIR); }
+      montre('etiq', i >= 0);
+      if (i >= 0) { $('etiq').style.left = x + 'px'; $('etiq').style.top = (y - 14) + 'px'; $('etiq').textContent = 'Rang ' + (sieges[i].rang + 1) + ' · Place ' + (sieges[i].n + 1); }
+      return;
+    }
+    if (etat !== 'plan') return;
+    const i = viser(x, y), k = i >= 0 ? sieges[i].tribune + sieges[i].bloc : null;
+    document.body.classList.toggle('survol', !!k);
+    if (k !== survol) { if (survol) peindre(survol); survol = k; if (k) peindre(k, CLAIR); }
+    montre('etiq', !!k);
+    if (k) { const b = infosBloc(k); $('etiq').style.left = x + 'px'; $('etiq').style.top = (y - 14) + 'px'; $('etiq').textContent = b.titre + ' · dès ' + b.prix; }
+  }
+  function molette(d) { if (etat === 'plan') orb.rC = Math.min(620, Math.max(150, orb.rC * (1 + d * 0.001))); }
+
+  function pas(ms) { // avance le site jusqu'à l'heure ms
+    const dt = Math.min(0.1, Math.max(0, (ms - now) / 1000)); now = ms;
+    toitCible = etat === 'plan' ? 0 : Math.min(1, Math.max(0, (52.5 - camera.position.y) / 7)); // le toit n'apparaît qu'une fois la caméra passée dessous
+    toitForce = toitForce === null ? 0 : toitForce + (toitCible - toitForce) * (1 - Math.exp(-dt * 9));
+    orb.r += (orb.rC - orb.r) * (1 - Math.exp(-dt * 9));
+    const k = cible();
+    if (vol) {
+      const f = lisse(Math.min(1, (now - vol.t0) / vol.d));
+      camera.position.lerpVectors(vol.a.p, k.p, f); viseActuel.lerpVectors(vol.a.c, k.c, f); if (vol.tourne) tourner(k, f);
+      camera.fov = vol.a.f + (k.f - vol.a.f) * f; camera.updateProjectionMatrix(); camera.lookAt(viseActuel);
+      if (f >= 1) vol = null;
+    } else poserCamera(k);
+    camera.updateMatrixWorld();
+    $('defile').style.transform = `translateX(${-(now / 1000 * 90) % 4000}px)`;
+    if (panneauxTex) panneauxTex.offset.x = -now / 100000;
+  }
+  function raz() { // remet le site à zéro : plan du stade, rien de choisi
+    peindre(choix && choix.k); peindre(survol); survol = null; choix = null; placeSurvol = placeChoisie = -1; billets = 0;
+    etat = 'plan'; vol = null; tire = null; now = 0; orb.az = 0; orb.el = 0.95; orb.r = orb.rC = 450; regard.yaw = 0; regard.pitch = -0.15;
+    toitForce = 0; toitCible = 0; effacerSurvol(); document.body.classList.remove('tire'); majInterface(); poserCamera(camPlan()); camera.updateMatrixWorld();
+  }
+  // aides : trouver un bloc, un siège, sauter droit sur une place
+  function meilleur(tr, fin, garde) {
+    let best = null, d = 1e9;
+    for (const k of blocs.keys()) { if (k[0] !== tr) continue; const b = infosBloc(k); if (b.fin !== fin || (garde && !garde(b))) continue; const e = fin === 'Derrière les poteaux' ? Math.abs(b.centre.z) : Math.abs(b.centre.x); if (e < d) { d = e; best = k; } }
+    return best;
+  }
+  function siegeDe(k, dRang, dPlace) { // un siège du bloc, compté depuis le siège du milieu
+    const b = infosBloc(k), r = b.siege.rang + dRang, rangee = b.idx.filter(i => sieges[i].rang === r);
+    return rangee[Math.min(rangee.length - 1, Math.max(0, Math.floor(rangee.length / 2) + dPlace))];
+  }
+  const ecranSiege = i => ecranDe(pS.set(sieges[i].x, sieges[i].y + 0.66, sieges[i].z));
+  function poser(k, i) { ouvrirBloc(k); choisirPlace(i); versSiege(); vol = null; toitForce = 1; poserCamera(camSiege()); camera.updateMatrixWorld(); }
+  return { appuyer, lacher, bouger, molette, action, pas, raz, infos: infosBloc, meilleur, siegeDe, ecranSiege, poser, get etat() { return etat; }, get enVol() { return !!vol; }, get orb() { return orb; }, get choix() { return choix; } };
+})();
+$('prec').addEventListener('click', () => Site.action('prec'));
+$('suiv').addEventListener('click', () => Site.action('suiv'));
+$('c-btn').addEventListener('click', () => Site.action('voir'));
+$('retour').addEventListener('click', () => Site.action('retour'));
+
+// ---------- Démarrage ----------
+const lum = { pel: 1, trib: 1 }; // part de lumière allumée : pelouse, tribunes
+(async () => {
+  $('defile').innerHTML = Array(12).fill('<span>STADE DE LA PLAINE</span><span>·</span><span>FRANCE · GALLES</span><span>·</span><span>CHOISIS TA PLACE EN 3D</span><span>·</span>').join('');
+  panneaux(); ecrans(); toit(); exterieur(); Site.raz();
+  document.body.classList.add('site'); ajuster(); addEventListener('resize', ajuster);
+  const page = e => ({ x: (e.clientX - offX) / ech, y: (e.clientY - offY) / ech });
+  renderer.domElement.addEventListener('pointerdown', e => { const p = page(e); Site.appuyer(p.x, p.y); });
+  addEventListener('pointerup', e => { const p = page(e); Site.lacher(p.x, p.y); });
+  addEventListener('pointermove', e => { const p = page(e); Site.bouger(p.x, p.y); });
+  renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); Site.molette(e.deltaY); }, { passive: false });
+  const boucle = now => { Site.pas(now); rendu(); requestAnimationFrame(boucle); };
+  requestAnimationFrame(boucle);
+})();
+</script>
+</body>
+</html>
