@@ -28,6 +28,8 @@ Lis une fiche au moment de construire sa partie, pas avant.
 | 5. La lumière d'un soir de match | `references/5-lumiere.md` |
 | 6. Les prix par catégorie | `references/6-prix.md` |
 | 7. Les contrôles avant de rendre | `references/7-verifier.md` |
+| 8. Les places sans vue, fermées d'office | `references/8-places-sans-vue.md` |
+| 9. La photo du match, depuis une place (facultatif) | `references/9-photo-du-match.md` |
 
 Ce que tu écris à la personne suit `references/ecriture-claire.md`.
 
@@ -76,12 +78,14 @@ Dans les deux cas, avance dans cet ordre et regarde le résultat après chaque p
 4. La navigation (fiche 4). Contrôle : le parcours complet à la souris.
 5. La lumière (fiche 5). Contrôle : la vue de haut reste lisible, la vue depuis la place donne envie.
 6. Les prix (fiche 6).
+7. Les places sans vue (fiche 8). Contrôle : aucune place à vendre ne regarde un mur.
+8. Seulement si la personne veut une image de fin pour une vidéo : la photo du match (fiche 9).
 
 Si la lumière donne un écran noir, retire le halo : dessine la scène directement (`renderer.render(scene, camera)`) et écris-le dans « À vérifier par vous ».
 
 ## Étape 4 : vérifier
 
-Passe tous les contrôles de la fiche 7. Un contrôle que tu ne peux pas faire prend la mention « Non vérifié » et part dans la liste « À vérifier par vous ». Ne dis jamais « ça marche » pour un parcours que tu n'as pas fait.
+Passe tous les contrôles de la fiche 7, relecture par un agent neuf comprise (partie E). Un contrôle que tu ne peux pas faire prend la mention « Non vérifié » et part dans la liste « À vérifier par vous ». Ne dis jamais « ça marche » pour un parcours que tu n'as pas fait.
 
 ## Étape 5 : rendre
 

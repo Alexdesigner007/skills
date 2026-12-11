@@ -43,13 +43,20 @@ Le demi-tour à plat : calcule l'angle horizontal et l'angle vertical du regard 
 3. **Le bloc voisin.** Choisis-le par sa position dans le lieu, pas par sa position à l'écran : l'écran bouge pendant le vol. Calcule la droite de celui qui regarde le bloc depuis le terrain, puis prends parmi `bloc + 1` et `bloc - 1` celui qui est de ce côté. Dans un lieu ouvert, cache la flèche au dernier bloc.
 4. **Le toit, si tu en poses un.** Cache-le sur le plan, sinon il couvre les places. Fais-le apparaître seulement quand la caméra est passée dessous. S'il apparaît plus tôt, la caméra le traverse et l'écran se remplit de sa couleur.
 5. **L'heure.** Ne lis pas l'horloge du navigateur dans la logique. Passe l'heure en paramètre (`pas(ms)`). Tu pourras ainsi rejouer un parcours image par image.
+6. **Le mode film.** Si tu ajoutes un mode qui joue le parcours tout seul (pour une vidéo), il ignore la souris. Ne le déclenche jamais par un paramètre d'adresse courant. Constaté : `?v=`, `?t=` et `?auto`, ajoutés pour forcer le rechargement, ont passé la page en mode film. Un outil de test automatique (Playwright) met `navigator.webdriver` à vrai : si ton mode film s'allume sur ce signal, force-le à faux pour tester la souris.
+7. **Les noms de classe CSS.** Un nom court et courant (`.vue`, `.carte`, `.photo`) est peut-être déjà pris dans la page. Constaté : la photo de la fiche 9 a reçu la classe `.vue` d'une étiquette centrée, avec son `translateX(-50%)`. Elle s'est décalée d'une demi-largeur d'écran. Cherche le nom dans la page avant de l'utiliser, ou cible la pièce par son `id`.
+8. **Le regard autour.** Depuis la place, borne l'angle (pas de demi-tour vers le fond de la tribune) et garde une vitesse lente. Constaté : à pleine vitesse, un petit geste fait tourner la tête trop loin.
 
 ## L'interface
 
 Peu de pièces, toutes en HTML par-dessus le canvas :
 1. Une étiquette qui suit la souris : « Bloc M30 · dès 150 € », puis « Rang 10 · Place 14 ».
-2. Une carte en bas à gauche : tribune, bloc, rang, place, prix, bouton. Depuis la place, le bouton dit « Réserver » : il ajoute la place aux billets et l'affiche en haut (« Mes billets · 1 »).
+2. Une carte en bas à gauche : tribune, bloc, rang, place, prix, bouton. Depuis la place, le bouton dit « Réserver » : il ajoute la place aux billets et l'affiche en haut (« Mes billets · 1 »). Le compteur pulse une fois à chaque ajout : sans signe visible, on croit que le clic n'a rien fait. Au retour dans le bloc, la place réservée reste dorée.
 3. Un bouton retour en haut à gauche, qui dit où il ramène : « ← Bloc M30 » ou « ← Plan du lieu ».
 4. Deux flèches rondes sur les côtés, dans l'état `bloc`.
+
+Toute pièce de texte posée sur la 3D a un fond sombre à demi opaque (par exemple `#04060ccc`) : l'étiquette qui suit la souris, la carte, les coins. Le fond 3D change de lumière à chaque vue. Un texte blanc sans fond devient illisible sur la pelouse ou sur un projecteur. Le siège survolé passe en blanc vif, pour se détacher des couleurs de prix.
+
+Si tu ajoutes un bouton « Plein écran », cache-le une fois en plein écran (événement `fullscreenchange`). La touche Échap suffit pour sortir.
 
 Mets `pointer-events: none` sur le calque de l'interface et `pointer-events: auto` sur les seuls boutons. Sinon l'interface vole les clics du canvas.
