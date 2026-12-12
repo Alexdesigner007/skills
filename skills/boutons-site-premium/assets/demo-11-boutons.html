@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo des 11 boutons | Boutons site premium</title>
+<link rel="icon" href="data:,">
+<!--
+  Démo du skill boutons-site-premium : 11 boutons en HTML, CSS et JavaScript natif, sans bibliothèque.
+  Idées reprises et réécrites de zéro, d'après :
+  magicuidesign/magicui (Magic UI, MIT) | catdad/canvas-confetti (Kiril Vatev, ISC) |
+  kokonut-labs/kokonutui (Kokonut UI, MIT) | radix-ui/primitives (WorkOS, MIT) |
+  ibelick/motion-primitives (Julien Thibeaut, MIT) | shuding/next-view-transitions (Shu Ding, MIT) |
+  shuding/liquid-glass (Shu Ding, MIT) | nikdelvin/liquid-glass (Nikita Stadnik, MIT).
+  Pour repeindre la page : changez --accent juste en dessous.
+-->
+<style>
+  :root {
+    --accent: #2f5bea;            /* la couleur de la marque : changez-la ici */
+    --accent-fonce: color-mix(in srgb, var(--accent) 78%, #000);
+    --accent-pale: color-mix(in srgb, var(--accent) 12%, #fff);
+    --succes: #1d7a45;
+    --erreur: #c0262d;
+    --fond: #f5f4f1;
+    --carte: #ffffff;
+    --texte: #1d1e24;
+    --texte-doux: #5b5d68;
+    --bord: #e3e1dc;
+    --rayon: 16px;
+    --titre-espacement: -0.02em;
+    --sortie: cubic-bezier(0.22, 1, 0.36, 1);
+    --rebond: cubic-bezier(0.34, 1.56, 0.64, 1);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 16px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texte);
+    background: var(--fond);
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  h1, h2 { letter-spacing: var(--titre-espacement); line-height: 1.15; }
+  a { color: var(--accent-fonce); }
+
+  /* Mise en page */
+  .entete { max-width: 1180px; margin: 0 auto; padding: 48px 20px 8px; }
+  .entete h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0 0 12px; }
+  .entete p { margin: 0 0 8px; max-width: 62ch; color: var(--texte-doux); }
+  .grille {
+    max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px;
+    display: grid; gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  }
+  .carte {
+    background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon);
+    padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+  }
+  .carte-tete { display: flex; gap: 12px; align-items: flex-start; }
+  .numero {
+    flex: none; width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; font-size: .875rem;
+    background: var(--accent-pale); color: var(--accent-fonce);
+  }
+  .carte h2 { font-size: 1.125rem; margin: 4px 0 0; }
+  .usage { margin: 0; color: var(--texte-doux); font-size: .9375rem; }
+  .usage strong { color: var(--texte); font-weight: 600; }
+  .demo {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    gap: 12px; padding: 20px; border-radius: 12px; background: #faf9f7; border: 1px dashed var(--bord);
+    min-height: 168px;
+  }
+  .source { margin: 0; font-size: .8125rem; color: var(--texte-doux); }
+  .pied { max-width: 1180px; margin: 0 auto; padding: 0 20px 48px; color: var(--texte-doux); font-size: .875rem; }
+
+  /* Bouton de base */
+  .btn {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px;
+    font: inherit; font-weight: 600; color: #fff; background: var(--accent); text-decoration: none;
+    cursor: pointer; transition: transform .12s var(--sortie);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(.97); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover { background: var(--accent-fonce); }
+  }
+  .statut { margin: 0; min-height: 1.5em; font-size: .9375rem; }
+  .petit-choix { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: .875rem; color: var(--texte-doux); cursor: pointer; }
+  .petit-choix input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+  /* 1. Le cœur qui éclate */
+  .coeur {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 12px;
+    border: 1px solid var(--bord); border-radius: 999px; background: #fff; color: var(--texte);
+    font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .coeur-icone { position: relative; display: grid; place-items: center; width: 28px; height: 28px; }
+  .coeur-icone svg { width: 26px; height: 26px; overflow: visible; }
+  .coeur-icone path { fill: transparent; stroke: currentColor; stroke-width: 1.8; transition: fill .2s ease, stroke .2s ease; }
+  .coeur[aria-pressed="true"] path { fill: #e0245e; stroke: #e0245e; }
+  .coeur.anim .coeur-icone { animation: coeur-pop .35s var(--sortie); }
+  @keyframes coeur-pop {
+    0% { transform: scale(1); }
+    28% { transform: scale(.8); }
+    65% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  .etincelle {
+    position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+    border-radius: 50%; background: var(--c, #e0245e); pointer-events: none;
+    animation: etincelle .4s var(--sortie) forwards;
+  }
+  @keyframes etincelle {
+    from { transform: rotate(var(--a)) translateY(-6px) scale(1); opacity: 1; }
+    to { transform: rotate(var(--a)) translateY(-24px) scale(.3); opacity: 0; }
+  }
+
+  /* 2. Copier qui devient Copié */
+  .copie-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .copie-adresse { font-weight: 600; }
+  .btn-copie { min-width: 8.5em; background: #fff; color: var(--texte); border: 1px solid var(--bord); }
+  @media (hover: hover) and (pointer: fine) { .btn-copie:hover { background: #f2f1ee; } }
+  .btn-copie .icones { position: relative; width: 18px; height: 18px; }
+  .btn-copie .icones svg {
+    position: absolute; inset: 0; width: 18px; height: 18px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+    transition: transform .2s var(--sortie), opacity .2s ease;
+  }
+  .btn-copie .ic-coche { opacity: 0; transform: scale(.5); color: var(--succes); }
+  .btn-copie.is-copied .ic-feuilles { opacity: 0; transform: scale(.5); }
+  .btn-copie.is-copied .ic-coche { opacity: 1; transform: scale(1); }
+  .btn-copie.is-copied { color: var(--succes); border-color: color-mix(in srgb, var(--succes) 40%, #fff); }
+
+  /* 3. L'interrupteur qui rebondit */
+  .interrupteur { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-weight: 600; }
+  .piste { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; background: #cfcdc8; }
+  .piste-on { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); opacity: 0; transition: opacity .2s ease; }
+  .pastille {
+    position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    transition: transform .3s var(--rebond);
+  }
+  .interrupteur input:checked + .piste .piste-on { opacity: 1; }
+  .interrupteur input:checked + .piste .pastille { transform: translateX(22px); }
+  .interrupteur input:focus-visible + .piste { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .prix { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: var(--titre-espacement); }
+  .prix small { font-size: .9375rem; font-weight: 500; color: var(--texte-doux); letter-spacing: 0; }
+
+  /* 4. Réserver : ça tourne, puis une coche */
+  .btn-envoi { min-width: 11em; overflow: hidden; }
+  .btn-envoi > * { position: relative; z-index: 1; }
+  .envoi-succes { position: absolute !important; inset: 0; z-index: 0 !important; border-radius: inherit; background: var(--succes); opacity: 0; transition: opacity .2s ease; }
+  .envoi-contenu { display: inline-flex; align-items: center; gap: 8px; transition: opacity .2s ease; }
+  .envoi-coche { display: none; width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .envoi-coche path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .envoi-rond {
+    position: absolute !important; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; opacity: 0;
+    transition: opacity .15s ease;
+  }
+  .btn-envoi[data-etat="envoi"] .envoi-contenu { opacity: 0; }
+  .btn-envoi[data-etat="envoi"] .envoi-rond { opacity: 1; animation: tourne .8s linear infinite; }
+  .btn-envoi[data-etat="reussi"] .envoi-succes { opacity: 1; }
+  .btn-envoi[data-etat="reussi"] .envoi-coche { display: block; }
+  .btn-envoi[data-etat="reussi"] .envoi-coche path { animation: dessin .35s var(--sortie) .05s forwards; }
+  .btn-envoi[aria-disabled="true"] { cursor: default; }
+  .btn-envoi[aria-disabled="true"]:active { transform: none; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  @keyframes dessin { to { stroke-dashoffset: 0; } }
+  .statut-erreur { color: var(--erreur); }
+
+  /* 5. Le code faux qui tremble */
+  .champ-label { font-weight: 600; font-size: .9375rem; }
+  .code-ligne { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  .champ {
+    min-height: 48px; padding: 0 14px; border: 1.5px solid #c9c7c1; border-radius: 12px;
+    font: inherit; background: #fff; color: var(--texte); min-width: 0; flex: 1 1 10em;
+  }
+  .champ:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .champ[aria-invalid="true"] { border-color: var(--erreur); }
+  .champ.tremble { animation: tremble .35s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes tremble {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(2px); }
+  }
+  .message-erreur { margin: 0; color: var(--erreur); font-size: .9375rem; min-height: 1.5em; }
+  .message-ok { margin: 0; color: var(--succes); font-size: .9375rem; }
+  .message-ok:empty, .message-erreur:empty { display: none; }
+  .indice { margin: 0; font-size: .8125rem; color: var(--texte-doux); }
+
+  /* 6. Le bouton gris qui dit ce qui manque */
+  .form-gris { display: grid; gap: 10px; width: 100%; }
+  .form-gris select { flex: none; width: 100%; }
+  .form-gris fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .form-gris legend { font-weight: 600; font-size: .9375rem; margin-bottom: 6px; padding: 0; }
+  .puce { position: relative; }
+  .puce input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .puce span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+    border: 1.5px solid #c9c7c1; border-radius: 999px; background: #fff; font-size: .9375rem;
+  }
+  .puce input:checked + span { border-color: var(--accent); background: var(--accent-pale); color: var(--accent-fonce); font-weight: 600; }
+  .puce input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .a-remplir, fieldset.a-remplir .puce span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); border-color: var(--accent); }
+  .btn-gris { overflow: hidden; justify-self: start; }
+  .gris-voile {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: inherit; background: #e4e3e8; color: #44454f; opacity: 0;
+    transition: opacity .2s ease; pointer-events: none;
+  }
+  .btn-gris[aria-disabled="true"] .gris-voile { opacity: 1; }
+  .btn-gris[aria-disabled="true"]:active { transform: none; }
+  @media (hover: hover) and (pointer: fine) { .btn-gris[aria-disabled="true"] { cursor: not-allowed; } }
+
+  /* 7. Rester appuyé pour confirmer */
+  .btn-maintenir {
+    position: relative; overflow: hidden; min-height: 52px; min-width: 15em; padding: 0 22px;
+    border: 1.5px solid var(--accent); border-radius: 12px; background: var(--accent-pale); color: var(--accent-fonce);
+    font: inherit; font-weight: 600; cursor: pointer;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .m-remplissage {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--accent); color: #fff; pointer-events: none;
+    clip-path: inset(0 100% 0 0); transition: clip-path .2s ease-out;
+  }
+  .btn-maintenir.is-holding .m-remplissage { clip-path: inset(0 0 0 0); transition: clip-path 1.3s linear; }
+  .btn-maintenir.is-done .m-remplissage { clip-path: inset(0 0 0 0); transition: none; background: var(--succes); }
+  .btn-maintenir.is-done { border-color: var(--succes); }
+  .lien-alt {
+    min-height: 44px; padding: 0 4px; border: 0; background: none; font: inherit; font-size: .875rem;
+    color: var(--accent-fonce); text-decoration: underline; cursor: pointer;
+  }
+  .aide { margin: 0; font-size: .8125rem; color: var(--texte-doux); }
+
+  /* 8. Glisser pour réserver */
+  .glisser { width: 100%; display: grid; gap: 10px; }
+  .g-piste {
+    position: relative; height: 56px; max-width: 340px; width: 100%; border-radius: 999px;
+    background: var(--accent-pale); overflow: hidden; -webkit-user-select: none; user-select: none;
+  }
+  .g-remplissage { position: absolute; inset: 0; background: var(--accent); transform-origin: left center; transform: scaleX(0); border-radius: inherit; }
+  .g-texte { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 40px; font-weight: 600; color: var(--accent-fonce); }
+  .glisser.is-done .g-texte { color: #fff; opacity: 1 !important; padding-left: 0; }
+  .glisser.is-done .g-remplissage { background: var(--succes); }
+  .g-pastille {
+    position: absolute; top: 4px; left: 4px; width: 48px; height: 48px; border-radius: 50%;
+    display: grid; place-items: center; background: #fff; color: var(--accent-fonce);
+    box-shadow: 0 2px 6px rgba(0,0,0,.18); cursor: grab; touch-action: none;
+  }
+  .g-pastille:active { cursor: grabbing; }
+  .g-pastille svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; grid-area: 1 / 1; transition: opacity .2s ease; }
+  .g-pastille .g-coche { opacity: 0; color: var(--succes); }
+  .glisser.is-done .g-fleche { opacity: 0; }
+  .glisser.is-done .g-coche { opacity: 1; }
+  .g-pastille.retour, .g-remplissage.retour { transition: transform .3s var(--rebond); }
+  .g-pastille.va-au-bout, .g-remplissage.va-au-bout { transition: transform .3s var(--sortie); }
+  .btn-petit {
+    justify-self: start; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--bord); border-radius: 10px;
+    background: #fff; color: var(--texte); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer;
+  }
+
+  /* 9. Le plus qui ouvre trois raccourcis */
+  .tel {
+    position: relative; width: 100%; max-width: 300px; height: 300px; margin: 0 auto; border-radius: 24px;
+    background: #fff; border: 1px solid var(--bord); overflow: hidden; padding: 18px;
+  }
+  .tel-ligne { height: 10px; border-radius: 6px; background: #eceae5; margin-bottom: 10px; }
+  .tel-bloc { height: 90px; border-radius: 12px; background: linear-gradient(135deg, #e9e3d8, #d9d3c7); margin-bottom: 12px; }
+  .menu-plus { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .raccourcis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
+  .raccourcis li {
+    opacity: 0; transform: translateY(12px); visibility: hidden;
+    transition: opacity .15s ease, transform .15s ease, visibility 0s linear .15s;
+  }
+  .menu-plus.is-open .raccourcis li {
+    opacity: 1; transform: none; visibility: visible;
+    transition: opacity .25s ease calc(var(--i) * 40ms), transform .25s var(--sortie) calc(var(--i) * 40ms), visibility 0s;
+  }
+  .raccourcis a {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px;
+    border-radius: 999px; background: #fff; color: var(--texte); text-decoration: none; font-weight: 600; font-size: .9375rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,.14);
+  }
+  .raccourcis svg { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn-plus {
+    width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+    display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-plus svg { width: 24px; height: 24px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; transition: transform .2s var(--sortie); }
+  .btn-plus[aria-expanded="true"] svg { transform: rotate(45deg); }
+
+  /* 10. La carte qui grandit jusqu'à la page suivante */
+  .plats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .plat {
+    display: flex; flex-direction: column; gap: 8px; padding: 0 0 10px; border: 1px solid var(--bord); border-radius: 14px;
+    background: #fff; font: inherit; color: var(--texte); text-align: left; cursor: pointer; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .plat-photo, .page-photo { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--photo); }
+  .plat-photo { border-radius: 13px 13px 0 0; }
+  .plat-nom { padding: 0 12px; font-weight: 600; font-size: .9375rem; }
+  .plat-prix { padding: 0 12px; font-size: .875rem; color: var(--texte-doux); }
+  .page-plat { position: fixed; inset: 0; z-index: 50; background: var(--fond); overflow-y: auto; }
+  .page-plat[hidden] { display: none; }
+  .page-dedans { max-width: 640px; margin: 0 auto; padding: 20px 20px 48px; display: grid; gap: 16px; }
+  .page-photo { border-radius: 20px; }
+  .page-plat h2 { font-size: clamp(1.5rem, 4vw, 2rem); margin: 0; }
+  .page-plat p { margin: 0; color: var(--texte-doux); }
+  .page-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-secondaire { background: #fff; color: var(--texte); border: 1px solid var(--bord); }
+  @media (hover: hover) and (pointer: fine) { .btn-secondaire:hover { background: #f2f1ee; } }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(photo-plat) { animation-duration: .4s; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
+  html.vt-retour::view-transition-group(photo-plat) { animation-duration: .3s; }
+
+  /* 11. Le bouton en verre liquide */
+  .scene-photo {
+    position: relative; width: 100%; min-height: 260px; border-radius: 14px; overflow: hidden;
+    display: grid; place-items: center; padding: 20px;
+    background:
+      /* balustrade de la terrasse */
+      repeating-linear-gradient(90deg, rgba(30,20,22,.85) 0 6px, transparent 6px 34px) bottom / 100% 34% no-repeat,
+      linear-gradient(180deg, rgba(30,20,22,.9), rgba(30,20,22,.9)) 0 66% / 100% 6px no-repeat,
+      /* soleil et halo */
+      radial-gradient(circle at 72% 40%, #fff6d8 0 5%, rgba(255,230,170,.85) 6%, rgba(255,190,120,0) 30%),
+      /* collines au loin */
+      radial-gradient(120% 40% at 20% 72%, #6b4152 0 60%, transparent 61%),
+      radial-gradient(90% 30% at 85% 70%, #7d4c5a 0 60%, transparent 61%),
+      /* mer */
+      linear-gradient(180deg, transparent 0 58%, #c4707a 58%, #8f5568 75%, #5e3a4c 100%),
+      /* ciel */
+      linear-gradient(180deg, #f9d29d 0%, #f6a873 30%, #ee7f6c 52%, #c4707a 58%);
+  }
+  .btn-verre {
+    position: relative; display: inline-flex; padding: 8px; border-radius: 999px; text-decoration: none;
+    background: rgba(255,255,255,.15);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    border: 1px solid rgba(255,255,255,.4);
+    box-shadow: 0 10px 30px rgba(40,10,20,.28), inset 0 1px 0 rgba(255,255,255,.55);
+    transition: transform .12s var(--sortie);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-verre::before {
+    content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 45%);
+  }
+  .liquide-actif .btn-verre { backdrop-filter: blur(2px) url(#verre) saturate(140%); }
+  .btn-verre:active { transform: scale(.97); }
+  .btn-verre:focus-visible { outline-color: #fff; }
+  .verre-pastille {
+    position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 999px;
+    background: rgba(14,16,26,.62); color: #fff; font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+  .verre-mode { margin: 0; font-size: .8125rem; color: var(--texte-doux); }
+
+  /* Réduction des mouvements : l'état change, rien ne rebondit, rien ne tremble */
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active, .btn-verre:active { transform: none; }
+    .coeur.anim .coeur-icone { animation: none; }
+    .etincelle { display: none; }
+    .btn-copie .icones svg { transition: opacity .15s ease; transform: none !important; }
+    .pastille { transition: transform .15s ease; }
+    .btn-envoi[data-etat="envoi"] .envoi-contenu { opacity: 1; }
+    .envoi-rond { display: none; }
+    .btn-envoi[data-etat="reussi"] .envoi-coche path { animation: none; stroke-dashoffset: 0; }
+    .champ.tremble { animation: none; }
+    .g-pastille.retour, .g-remplissage.retour, .g-pastille.va-au-bout, .g-remplissage.va-au-bout { transition: transform .15s ease-out; }
+    .raccourcis li, .menu-plus.is-open .raccourcis li { transform: none; transition: opacity .15s ease, visibility 0s linear .15s; }
+    .menu-plus.is-open .raccourcis li { transition: opacity .15s ease, visibility 0s; }
+    .btn-plus svg { transition: none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+
+  @media (max-width: 480px) {
+    .entete { padding-top: 32px; }
+    .grille { padding: 16px 12px 48px; gap: 14px; }
+    .carte { padding: 16px; }
+    .demo { padding: 14px; }
+    .btn-maintenir { min-width: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Filtre du verre liquide : posé une fois, invisible. Idée : shuding/liquid-glass et nikdelvin/liquid-glass (MIT). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="verre" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="bruit"/>
+    <feGaussianBlur in="bruit" stdDeviation="2" result="bruitDoux"/>
+    <feDisplacementMap in="SourceGraphic" in2="bruitDoux" scale="32" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<main id="principal">
+  <header class="entete">
+    <h1>Les 11 boutons qui font paraître un site cher</h1>
+    <p>Chaque carte montre un bouton qui aide le visiteur à faire l'action du site, ou lui dit que son geste a marché. Tout marche au clavier, au doigt, et avec la réduction des mouvements.</p>
+    <p>Pour repeindre la page : changez la variable <code>--accent</code> en haut du fichier.</p>
+  </header>
+
+  <div class="grille">
+
+    <!-- 1. Le cœur qui éclate | Idée : magicuidesign/magicui (cool-mode, MIT) et catdad/canvas-confetti (ISC) -->
+    <section class="carte" id="carte-1" aria-labelledby="titre-1">
+      <div class="carte-tete"><span class="numero">1</span><h2 id="titre-1">Le cœur qui éclate</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il garde un choix pour plus tard, il revient.</p>
+      <div class="demo">
+        <button class="coeur" id="coeur" type="button" aria-pressed="false">
+          <span class="coeur-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 20.5s-7.4-4.5-9.4-9.1C1.1 8 3.2 4.5 6.7 4.5c2 0 3.8 1.1 5.3 2.9 1.5-1.8 3.3-2.9 5.3-2.9 3.5 0 5.6 3.5 4.1 6.9-2 4.6-9.4 9.1-9.4 9.1z"/></svg>
+          </span>
+          <span>Garder ce plat</span>
+        </button>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/magicuidesign/magicui">magicuidesign/magicui</a> (cool-mode, MIT) et <a href="https://github.com/catdad/canvas-confetti">catdad/canvas-confetti</a> (ISC), réécrit en CSS.</p>
+    </section>
+
+    <!-- 2. Copier qui devient Copié | Idée : kokonut-labs/kokonutui (copy-toast, MIT) -->
+    <section class="carte" id="carte-2" aria-labelledby="titre-2">
+      <div class="carte-tete"><span class="numero">2</span><h2 id="titre-2">Copier qui devient Copié</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il garde l'adresse, le numéro ou le code sans erreur.</p>
+      <div class="demo">
+        <div class="copie-ligne">
+          <span class="copie-adresse" id="adresse-texte">12 rue des Lilas, 75011 Paris</span>
+          <button class="btn btn-copie" id="btn-copie" type="button" aria-describedby="adresse-texte">
+            <span class="icones" aria-hidden="true">
+              <svg class="ic-feuilles" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+              <svg class="ic-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+            <span class="copie-texte">Copier</span>
+          </button>
+        </div>
+        <p class="statut" id="copie-statut" aria-live="polite"></p>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/kokonut-labs/kokonutui">kokonut-labs/kokonutui</a> (copy-toast, MIT).</p>
+    </section>
+
+    <!-- 3. L'interrupteur qui rebondit | Idée : kokonut-labs/kokonutui (switch-button, MIT) -->
+    <section class="carte" id="carte-3" aria-labelledby="titre-3">
+      <div class="carte-tete"><span class="numero">3</span><h2 id="titre-3">L'interrupteur qui rebondit</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il règle son choix sans hésiter.</p>
+      <div class="demo">
+        <label class="interrupteur">
+          <input class="sr-only" type="checkbox" role="switch" id="inter-annuel">
+          <span class="piste" aria-hidden="true"><span class="piste-on"></span><span class="pastille"></span></span>
+          <span>Payer à l'année, 2 mois offerts</span>
+        </label>
+        <p class="prix" id="prix">29 € <small>par mois</small></p>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/kokonut-labs/kokonutui">kokonut-labs/kokonutui</a> (switch-button, MIT).</p>
+    </section>
+
+    <!-- 4. Réserver : ça tourne, puis une coche | Idée : magicuidesign/magicui (animated-subscribe-button, MIT) -->
+    <section class="carte" id="carte-4" aria-labelledby="titre-4">
+      <div class="carte-tete"><span class="numero">4</span><h2 id="titre-4">Réserver : ça tourne, puis une coche</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il sait que sa demande est partie, il ne clique pas deux fois.</p>
+      <div class="demo">
+        <form id="form-envoi" novalidate>
+          <button class="btn btn-envoi" id="btn-envoi" type="submit" data-etat="repos">
+            <span class="envoi-succes" aria-hidden="true"></span>
+            <span class="envoi-contenu">
+              <svg class="envoi-coche" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>
+              <span class="envoi-texte">Réserver</span>
+            </span>
+            <span class="envoi-rond" aria-hidden="true"></span>
+          </button>
+        </form>
+        <label class="petit-choix"><input type="checkbox" id="simuler-erreur"> Simuler un créneau déjà pris</label>
+        <p class="statut" id="envoi-statut" role="status" aria-live="polite"></p>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/magicuidesign/magicui">magicuidesign/magicui</a> (animated-subscribe-button, MIT).</p>
+    </section>
+
+    <!-- 5. Le code faux qui tremble | CSS seul, modèle : page de connexion de WordPress (ticket 49723) -->
+    <section class="carte" id="carte-5" aria-labelledby="titre-5">
+      <div class="carte-tete"><span class="numero">5</span><h2 id="titre-5">Le code faux qui tremble</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il corrige au lieu de partir.</p>
+      <div class="demo">
+        <form id="form-code" novalidate style="display:grid;gap:8px;width:100%">
+          <label class="champ-label" for="code-promo">Code promo</label>
+          <div class="code-ligne">
+            <input class="champ" id="code-promo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-message">
+            <button class="btn" type="submit">Appliquer</button>
+          </div>
+          <p class="message-erreur" id="code-message" role="alert"></p>
+          <p class="message-ok" id="code-ok" role="status"></p>
+          <p class="indice">Essayez un code au hasard, puis BIENVENUE.</p>
+        </form>
+      </div>
+      <p class="source">Source de l'idée : CSS seul, modèle de la page de connexion de WordPress (ticket 49723, licence GPL), réécrit.</p>
+    </section>
+
+    <!-- 6. Le bouton gris qui dit ce qui manque | Idée : radix-ui/primitives (Tooltip, MIT) -->
+    <section class="carte" id="carte-6" aria-labelledby="titre-6">
+      <div class="carte-tete"><span class="numero">6</span><h2 id="titre-6">Le bouton gris qui dit ce qui manque</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il sait ce qui manque pour finir.</p>
+      <div class="demo">
+        <form class="form-gris" id="form-gris" novalidate>
+          <label class="champ-label" for="g-jour">Jour</label>
+          <select class="champ" id="g-jour">
+            <option value="">Choisissez un jour</option>
+            <option>Vendredi 18 décembre</option>
+            <option>Samedi 19 décembre</option>
+          </select>
+          <fieldset id="g-heure">
+            <legend>Heure</legend>
+            <label class="puce"><input type="radio" name="heure" value="19 h 30"><span>19 h 30</span></label>
+            <label class="puce"><input type="radio" name="heure" value="20 h 30"><span>20 h 30</span></label>
+            <label class="puce"><input type="radio" name="heure" value="21 h 30"><span>21 h 30</span></label>
+          </fieldset>
+          <label class="champ-label" for="g-personnes">Personnes</label>
+          <select class="champ" id="g-personnes">
+            <option value="">Combien de personnes ?</option>
+            <option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+          </select>
+          <button class="btn btn-gris" id="btn-gris" type="submit" aria-disabled="true" aria-describedby="gris-statut">
+            <span>Envoyer la demande</span>
+            <span class="gris-voile" aria-hidden="true">Envoyer la demande</span>
+          </button>
+          <p class="statut" id="gris-statut" role="status"></p>
+        </form>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/radix-ui/primitives">radix-ui/primitives</a> (Tooltip, MIT) et l'article de CSS-Tricks sur les boutons désactivés.</p>
+    </section>
+
+    <!-- 7. Rester appuyé pour confirmer | Idée : kokonut-labs/kokonutui (hold-button, MIT), méthode clip-path d'Emil Kowalski -->
+    <section class="carte" id="carte-7" aria-labelledby="titre-7">
+      <div class="carte-tete"><span class="numero">7</span><h2 id="titre-7">Rester appuyé pour confirmer</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il confirme une action qui engage, jamais par erreur.</p>
+      <div class="demo">
+        <button class="btn-maintenir" id="btn-maintenir" type="button" aria-describedby="maintenir-aide">
+          <span class="m-texte">Maintenez pour commander</span>
+          <span class="m-remplissage" aria-hidden="true"><span class="m-texte-plein">Maintenez pour commander</span></span>
+        </button>
+        <p class="aide" id="maintenir-aide">Gardez le doigt, ou la touche Entrée, appuyé 1,3 seconde.</p>
+        <button class="lien-alt" id="maintenir-alt" type="button" aria-expanded="false" aria-controls="maintenir-confirm">Confirmer sans maintenir</button>
+        <div id="maintenir-confirm" hidden>
+          <button class="btn" id="maintenir-oui" type="button">Oui, commander</button>
+        </div>
+        <p class="sr-only" id="maintenir-statut" aria-live="polite"></p>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/kokonut-labs/kokonutui">kokonut-labs/kokonutui</a> (hold-button, MIT), méthode d'Emil Kowalski (emilkowal.ski).</p>
+    </section>
+
+    <!-- 8. Glisser pour réserver | Idée : kokonut-labs/kokonutui (slide-to-confirm, MIT) -->
+    <section class="carte" id="carte-8" aria-labelledby="titre-8">
+      <div class="carte-tete"><span class="numero">8</span><h2 id="titre-8">Glisser pour réserver</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il réserve d'un geste qu'il connaît, jamais par erreur.</p>
+      <div class="demo">
+        <div class="glisser" id="glisser">
+          <div class="g-piste" id="g-piste" aria-hidden="true">
+            <span class="g-remplissage" id="g-remplissage"></span>
+            <span class="g-texte" id="g-texte">Glissez pour réserver</span>
+            <span class="g-pastille" id="g-pastille">
+              <svg class="g-fleche" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+              <svg class="g-coche" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+            </span>
+          </div>
+          <button class="btn-petit" id="g-confirmer" type="button" aria-label="Confirmer la réservation">Confirmer</button>
+          <p class="sr-only" id="g-statut" aria-live="polite"></p>
+        </div>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/kokonut-labs/kokonutui">kokonut-labs/kokonutui</a> (slide-to-confirm, MIT).</p>
+    </section>
+
+    <!-- 9. Le plus qui ouvre trois raccourcis | Idée : ibelick/motion-primitives (toolbar-expandable, MIT) -->
+    <section class="carte" id="carte-9" aria-labelledby="titre-9">
+      <div class="carte-tete"><span class="numero">9</span><h2 id="titre-9">Le plus qui ouvre trois raccourcis</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il appelle, trouve le lieu ou réserve depuis n'importe quelle page.</p>
+      <div class="demo">
+        <div class="tel">
+          <div class="tel-ligne" style="width:60%"></div>
+          <div class="tel-bloc"></div>
+          <div class="tel-ligne"></div>
+          <div class="tel-ligne" style="width:80%"></div>
+          <div class="tel-ligne" style="width:45%"></div>
+          <div class="menu-plus" id="menu-plus">
+            <ul class="raccourcis" id="raccourcis">
+              <li style="--i:0"><a href="tel:+33100000000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Appeler</a></li>
+              <li style="--i:1"><a href="https://www.google.com/maps/search/?api=1&amp;query=Paris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Itinéraire</a></li>
+              <li style="--i:2"><a href="#carte-4"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Réserver</a></li>
+            </ul>
+            <button class="btn-plus" id="btn-plus" type="button" aria-expanded="false" aria-controls="raccourcis" aria-label="Raccourcis">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/ibelick/motion-primitives">ibelick/motion-primitives</a> (toolbar-expandable, MIT).</p>
+    </section>
+
+    <!-- 10. La carte qui grandit | Idée : shuding/next-view-transitions (MIT) et ibelick/motion-primitives (morphing-dialog, MIT) -->
+    <section class="carte" id="carte-10" aria-labelledby="titre-10">
+      <div class="carte-tete"><span class="numero">10</span><h2 id="titre-10">La carte qui grandit jusqu'à la page suivante</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il garde l'œil sur son choix en changeant de page.</p>
+      <div class="demo">
+        <div class="plats">
+          <button class="plat" type="button" data-nom="Risotto aux cèpes" data-prix="24 €" data-texte="Riz carnaroli, cèpes poêlés, parmesan affiné 24 mois. Servi tous les soirs en saison." style="--photo: radial-gradient(circle at 50% 50%, #f3e2b8 0 28%, #d9b878 29% 36%, transparent 37%), radial-gradient(circle at 60% 42%, #7a4a2a 0 6%, transparent 7%), radial-gradient(circle at 38% 58%, #8a5630 0 5%, transparent 6%), radial-gradient(circle at 50% 50%, #fafaf7 0 46%, transparent 47%), linear-gradient(135deg, #5b4636, #3a2c22)">
+            <span class="plat-photo"></span>
+            <span class="plat-nom">Risotto aux cèpes</span>
+            <span class="plat-prix">24 €</span>
+          </button>
+          <button class="plat" type="button" data-nom="Tarte au citron" data-prix="11 €" data-texte="Pâte sablée, crème de citron de Menton, meringue dorée au chalumeau." style="--photo: radial-gradient(circle at 50% 52%, #fff7e0 0 14%, #f4d46a 15% 30%, #d8a75a 31% 35%, transparent 36%), radial-gradient(circle at 50% 50%, #f6f3ec 0 46%, transparent 47%), linear-gradient(135deg, #9bb7a3, #5f7f6b)">
+            <span class="plat-photo"></span>
+            <span class="plat-nom">Tarte au citron</span>
+            <span class="plat-prix">11 €</span>
+          </button>
+        </div>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/shuding/next-view-transitions">shuding/next-view-transitions</a> (MIT) et <a href="https://github.com/ibelick/motion-primitives">ibelick/motion-primitives</a> (morphing-dialog, MIT).</p>
+    </section>
+
+    <!-- 11. Le bouton en verre liquide | Idée : shuding/liquid-glass (MIT) et nikdelvin/liquid-glass (MIT) -->
+    <section class="carte" id="carte-11" aria-labelledby="titre-11">
+      <div class="carte-tete"><span class="numero">11</span><h2 id="titre-11">Le bouton en verre liquide</h2></div>
+      <p class="usage"><strong>Ce qu'il fait faire au visiteur :</strong> il voit le lieu et le bouton en même temps.</p>
+      <div class="demo">
+        <div class="scene-photo" role="img" aria-label="Terrasse au coucher du soleil, face à la mer">
+          <a class="btn-verre" href="#carte-4"><span class="verre-pastille">Réserver une table</span></a>
+        </div>
+        <p class="verre-mode" id="verre-mode"></p>
+      </div>
+      <p class="source">Source de l'idée : <a href="https://github.com/shuding/liquid-glass">shuding/liquid-glass</a> (MIT) et <a href="https://github.com/nikdelvin/liquid-glass">nikdelvin/liquid-glass</a> (MIT).</p>
+    </section>
+
+  </div>
+
+  <p class="pied">Démo du skill boutons-site-premium. Idées reprises de dépôts gratuits, cités sur chaque carte, et réécrites en HTML, CSS et JavaScript natif.</p>
+</main>
+
+<!-- 10. La « page » du plat, hors du contenu principal pour bloquer le reste pendant qu'elle est ouverte -->
+<section class="page-plat" id="page-plat" role="dialog" aria-modal="true" aria-labelledby="page-titre" hidden>
+  <div class="page-dedans">
+    <span class="page-photo" id="page-photo"></span>
+    <h2 id="page-titre"></h2>
+    <p id="page-texte"></p>
+    <div class="page-actions">
+      <a class="btn" href="#carte-4" id="page-reserver">Réserver ce plat</a>
+      <button class="btn btn-secondaire" type="button" id="page-retour">Retour à la carte</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+  const mouvementsReduits = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const $ = (id) => document.getElementById(id);
+
+  /* 1. Le cœur qui éclate : aria-pressed porte l'état, 8 étincelles créées puis retirées */
+  const coeur = $('coeur');
+  const icone = coeur.querySelector('.coeur-icone');
+  const couleurs = ['#e0245e', '#f59e0b', '#e0245e', '#8b5cf6'];
+  coeur.addEventListener('click', () => {
+    const aime = coeur.getAttribute('aria-pressed') !== 'true';
+    coeur.setAttribute('aria-pressed', String(aime));
+    coeur.classList.remove('anim');
+    if (!aime || mouvementsReduits()) return;
+    void coeur.offsetWidth; // relance l'animation à chaque clic
+    coeur.classList.add('anim');
+    for (let i = 0; i < 8; i++) {
+      const e = document.createElement('span');
+      e.className = 'etincelle';
+      e.style.setProperty('--a', (i * 45 + 22) + 'deg');
+      e.style.setProperty('--c', couleurs[i % couleurs.length]);
+      const retirer = () => e.remove();
+      e.addEventListener('animationend', retirer, { once: true });
+      setTimeout(retirer, 700); // filet de sécurité
+      icone.appendChild(e);
+    }
+  });
+  icone.addEventListener('animationend', (ev) => {
+    if (ev.animationName === 'coeur-pop') coeur.classList.remove('anim');
+  });
+
+  /* 2. Copier qui devient Copié : écriture dans le presse-papiers dans le clic, « Copié » après réussite */
+  const btnCopie = $('btn-copie');
+  const copieTexte = btnCopie.querySelector('.copie-texte');
+  const copieStatut = $('copie-statut');
+  const adresse = $('adresse-texte');
+  let minuterieCopie = 0;
+  const repli = () => {
+    const plage = document.createRange();
+    plage.selectNodeContents(adresse);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(plage);
+    copieStatut.textContent = 'Sélectionné, faites Copier.';
+  };
+  btnCopie.addEventListener('click', () => {
+    const texte = adresse.textContent.trim();
+    clearTimeout(minuterieCopie);
+    if (!navigator.clipboard || !window.isSecureContext) { repli(); return; }
+    navigator.clipboard.writeText(texte).then(() => {
+      btnCopie.classList.add('is-copied');
+      copieTexte.textContent = 'Copié';
+      copieStatut.textContent = 'Adresse copiée.';
+      minuterieCopie = setTimeout(() => {
+        btnCopie.classList.remove('is-copied');
+        copieTexte.textContent = 'Copier';
+        copieStatut.textContent = '';
+      }, 1800);
+    }).catch(repli);
+  });
+
+  /* 3. L'interrupteur : le prix suit le choix tout de suite */
+  const inter = $('inter-annuel');
+  const prix = $('prix');
+  inter.addEventListener('change', () => {
+    prix.innerHTML = inter.checked ? '290 € <small>par an</small>' : '29 € <small>par mois</small>';
+  });
+
+  /* 4. Réserver : jamais disabled, aria-disabled et clics ignorés pendant l'envoi */
+  const formEnvoi = $('form-envoi');
+  const btnEnvoi = $('btn-envoi');
+  const envoiTexte = btnEnvoi.querySelector('.envoi-texte');
+  const envoiStatut = $('envoi-statut');
+  const fauxServeur = (echec) => new Promise((ok, ko) => setTimeout(echec ? ko : ok, 1200));
+  formEnvoi.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (btnEnvoi.getAttribute('aria-disabled') === 'true') return;
+    btnEnvoi.setAttribute('aria-disabled', 'true');
+    btnEnvoi.setAttribute('aria-busy', 'true');
+    btnEnvoi.dataset.etat = 'envoi';
+    envoiTexte.textContent = 'Envoi…';
+    envoiStatut.classList.remove('statut-erreur');
+    envoiStatut.textContent = 'Envoi en cours…';
+    try {
+      // le rond reste au moins 0,5 s, sinon le visiteur voit un clignotement
+      await Promise.all([fauxServeur($('simuler-erreur').checked), attendre(500)]);
+      btnEnvoi.dataset.etat = 'reussi';
+      btnEnvoi.setAttribute('aria-busy', 'false');
+      envoiTexte.textContent = 'Réservé';
+      envoiStatut.textContent = 'Réservation envoyée. Un e-mail de confirmation arrive.';
+      await attendre(2500);
+      btnEnvoi.dataset.etat = 'repos';
+      envoiTexte.textContent = 'Réserver';
+      envoiStatut.textContent = '';
+      btnEnvoi.setAttribute('aria-disabled', 'false');
+    } catch (e) {
+      btnEnvoi.dataset.etat = 'repos';
+      btnEnvoi.setAttribute('aria-busy', 'false');
+      btnEnvoi.setAttribute('aria-disabled', 'false');
+      envoiTexte.textContent = 'Réserver';
+      envoiStatut.classList.add('statut-erreur');
+      envoiStatut.textContent = 'Ce créneau vient d\'être pris. Choisissez une autre heure.';
+    }
+  });
+
+  /* 5. Le code faux qui tremble */
+  const formCode = $('form-code');
+  const champCode = $('code-promo');
+  const codeMessage = $('code-message');
+  const codeOk = $('code-ok');
+  formCode.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const code = champCode.value.trim().toUpperCase();
+    if (code === 'BIENVENUE') {
+      champCode.removeAttribute('aria-invalid');
+      codeMessage.textContent = '';
+      codeOk.textContent = 'Code appliqué : 10 % de réduction.';
+      return;
+    }
+    codeOk.textContent = '';
+    champCode.setAttribute('aria-invalid', 'true');
+    codeMessage.textContent = code
+      ? 'Ce code n\'existe pas. Vérifiez les lettres, ou essayez BIENVENUE.'
+      : 'Entrez votre code promo.';
+    champCode.classList.remove('tremble');
+    void champCode.offsetWidth; // rejoue le tremblement à la deuxième erreur
+    champCode.classList.add('tremble');
+  });
+  champCode.addEventListener('animationend', () => champCode.classList.remove('tremble'));
+
+  /* 6. Le bouton gris : aria-disabled, il dit le premier manque et y place le focus */
+  const formGris = $('form-gris');
+  const btnGris = $('btn-gris');
+  const grisStatut = $('gris-statut');
+  const jour = $('g-jour');
+  const heure = $('g-heure');
+  const personnes = $('g-personnes');
+  const heureChoisie = () => formGris.querySelector('input[name="heure"]:checked');
+  const premierManque = () => {
+    if (!jour.value) return { champ: jour, cadre: jour, texte: 'Choisissez un jour pour continuer.' };
+    if (!heureChoisie()) return { champ: heure.querySelector('input'), cadre: heure, texte: 'Choisissez une heure pour continuer.' };
+    if (!personnes.value) return { champ: personnes, cadre: personnes, texte: 'Indiquez le nombre de personnes pour continuer.' };
+    return null;
+  };
+  const majGris = () => {
+    const manque = premierManque();
+    btnGris.setAttribute('aria-disabled', String(!!manque));
+    formGris.querySelectorAll('.a-remplir').forEach((el) => el.classList.remove('a-remplir'));
+    if (!manque && grisStatut.dataset.type === 'manque') { grisStatut.textContent = ''; grisStatut.dataset.type = ''; }
+  };
+  formGris.addEventListener('change', majGris);
+  formGris.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const manque = premierManque();
+    if (manque) {
+      grisStatut.textContent = manque.texte;
+      grisStatut.dataset.type = 'manque';
+      manque.cadre.classList.add('a-remplir');
+      manque.champ.focus();
+      return;
+    }
+    grisStatut.dataset.type = 'ok';
+    grisStatut.textContent = 'Demande envoyée : ' + jour.value.toLowerCase() + ', ' + heureChoisie().value + ', ' + personnes.value + ' personnes.';
+  });
+
+  /* 7. Rester appuyé : remplissage par clip-path, action à la fin de la transition */
+  const btnM = $('btn-maintenir');
+  const remplissage = btnM.querySelector('.m-remplissage');
+  const mStatut = $('maintenir-statut');
+  const textesM = btnM.querySelectorAll('.m-texte, .m-texte-plein');
+  const commander = () => {
+    if (btnM.classList.contains('is-done')) return;
+    btnM.classList.remove('is-holding');
+    btnM.classList.add('is-done');
+    textesM.forEach((t) => { t.textContent = 'Commandé'; });
+    mStatut.textContent = 'Commande confirmée.';
+    $('maintenir-confirm').hidden = true;
+    $('maintenir-alt').setAttribute('aria-expanded', 'false');
+    setTimeout(() => {
+      btnM.classList.remove('is-done');
+      textesM.forEach((t) => { t.textContent = 'Maintenez pour commander'; });
+      mStatut.textContent = '';
+    }, 3000);
+  };
+  const demarrer = () => { if (!btnM.classList.contains('is-done')) btnM.classList.add('is-holding'); };
+  const arreter = () => btnM.classList.remove('is-holding');
+  remplissage.addEventListener('transitionend', (ev) => {
+    if (ev.propertyName === 'clip-path' && btnM.classList.contains('is-holding')) commander();
+  });
+  btnM.addEventListener('pointerdown', (ev) => { if (ev.button === 0) demarrer(); });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((t) => btnM.addEventListener(t, arreter));
+  btnM.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    ev.preventDefault();
+    if (ev.repeat) return; // touche gardée : on ne relance pas
+    demarrer();
+  });
+  btnM.addEventListener('keyup', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); arreter(); } });
+  btnM.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  btnM.addEventListener('click', (ev) => ev.preventDefault()); // un clic court ne commande rien
+  $('maintenir-alt').addEventListener('click', (ev) => {
+    const boite = $('maintenir-confirm');
+    boite.hidden = !boite.hidden;
+    ev.currentTarget.setAttribute('aria-expanded', String(!boite.hidden));
+    if (!boite.hidden) $('maintenir-oui').focus();
+  });
+  $('maintenir-oui').addEventListener('click', commander);
+
+  /* 8. Glisser pour réserver : un toucher sur la pastille ne confirme pas, 90 % de la piste confirme */
+  const glisser = $('glisser');
+  const piste = $('g-piste');
+  const pastille = $('g-pastille');
+  const gRemplissage = $('g-remplissage');
+  const gTexte = $('g-texte');
+  const gStatut = $('g-statut');
+  let x = 0, depart = 0, enCours = false;
+  const course = () => piste.clientWidth - pastille.offsetWidth - 8;
+  const poser = (val) => {
+    x = val;
+    pastille.style.transform = 'translateX(' + val + 'px)';
+    const largeur = piste.clientWidth || 1;
+    gRemplissage.style.transform = 'scaleX(' + Math.min(1, (val + pastille.offsetWidth + 8) / largeur) + ')';
+    if (!glisser.classList.contains('is-done')) gTexte.style.opacity = String(Math.max(0, 1 - val / (course() * 0.6)));
+  };
+  const classesMouvement = (nom) => {
+    [pastille, gRemplissage].forEach((el) => { el.classList.remove('retour', 'va-au-bout'); if (nom) el.classList.add(nom); });
+  };
+  poser(0);
+  gRemplissage.style.transform = 'scaleX(0)';
+  const reserver = () => {
+    if (glisser.classList.contains('is-done')) return;
+    classesMouvement('va-au-bout');
+    glisser.classList.add('is-done');
+    poser(course());
+    gRemplissage.style.transform = 'scaleX(1)';
+    gTexte.textContent = 'Réservé';
+    gStatut.textContent = 'Réservation confirmée.';
+    setTimeout(() => {
+      glisser.classList.remove('is-done');
+      gTexte.textContent = 'Glissez pour réserver';
+      gStatut.textContent = '';
+      classesMouvement('va-au-bout');
+      poser(0);
+      gRemplissage.style.transform = 'scaleX(0)';
+    }, 3000);
+  };
+  pastille.addEventListener('pointerdown', (ev) => {
+    if (glisser.classList.contains('is-done')) return;
+    enCours = true;
+    depart = ev.clientX - x;
+    classesMouvement(null);
+    pastille.setPointerCapture(ev.pointerId);
+  });
+  pastille.addEventListener('pointermove', (ev) => {
+    if (!enCours) return;
+    poser(Math.min(course(), Math.max(0, ev.clientX - depart)));
+  });
+  const lacher = () => {
+    if (!enCours) return;
+    enCours = false;
+    if (x >= course() * 0.9) { reserver(); return; }
+    classesMouvement('retour');
+    poser(0);
+    gRemplissage.style.transform = 'scaleX(0)';
+  };
+  pastille.addEventListener('pointerup', lacher);
+  pastille.addEventListener('pointercancel', lacher);
+  pastille.addEventListener('lostpointercapture', lacher);
+  $('g-confirmer').addEventListener('click', reserver);
+  window.addEventListener('resize', () => { if (glisser.classList.contains('is-done')) poser(course()); });
+
+  /* 9. Le plus qui ouvre trois raccourcis */
+  const menu = $('menu-plus');
+  const btnPlus = $('btn-plus');
+  const ouvrirMenu = (ouvert) => {
+    menu.classList.toggle('is-open', ouvert);
+    btnPlus.setAttribute('aria-expanded', String(ouvert));
+  };
+  btnPlus.addEventListener('click', () => ouvrirMenu(btnPlus.getAttribute('aria-expanded') !== 'true'));
+  menu.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && menu.classList.contains('is-open')) { ouvrirMenu(false); btnPlus.focus(); }
+  });
+  document.addEventListener('pointerdown', (ev) => {
+    if (menu.classList.contains('is-open') && !menu.contains(ev.target)) ouvrirMenu(false);
+  });
+  menu.querySelectorAll('.raccourcis a').forEach((a) => a.addEventListener('click', () => ouvrirMenu(false)));
+
+  /* 10. La carte qui grandit : View Transitions dans la page, repli sans effet */
+  const principal = $('principal');
+  const page = $('page-plat');
+  const pagePhoto = $('page-photo');
+  let carteOuverte = null;
+  const avecTransition = (maj, retour) => {
+    if (!document.startViewTransition || mouvementsReduits()) { maj(); return Promise.resolve(); }
+    document.documentElement.classList.toggle('vt-retour', retour);
+    const t = document.startViewTransition(maj);
+    t.finished.finally(() => {
+      document.documentElement.classList.remove('vt-retour');
+      pagePhoto.style.viewTransitionName = '';
+      document.querySelectorAll('.plat-photo').forEach((p) => { p.style.viewTransitionName = ''; });
+    });
+    return t.updateCallbackDone;
+  };
+  const ouvrirPlat = (carte) => {
+    carteOuverte = carte;
+    const photo = carte.querySelector('.plat-photo');
+    const anime = !!document.startViewTransition && !mouvementsReduits();
+    if (anime) photo.style.viewTransitionName = 'photo-plat'; // nom posé seulement sur la carte cliquée
+    avecTransition(() => {
+      photo.style.viewTransitionName = '';
+      pagePhoto.style.setProperty('--photo', carte.style.getPropertyValue('--photo'));
+      $('page-titre').textContent = carte.dataset.nom + ', ' + carte.dataset.prix;
+      $('page-texte').textContent = carte.dataset.texte;
+      page.hidden = false;
+      principal.inert = true;
+      if (anime) pagePhoto.style.viewTransitionName = 'photo-plat';
+    }, false).then(() => $('page-retour').focus());
+  };
+  const fermerPlat = () => {
+    if (page.hidden || !carteOuverte) return;
+    const carte = carteOuverte;
+    const photo = carte.querySelector('.plat-photo');
+    const anime = !!document.startViewTransition && !mouvementsReduits();
+    if (anime) pagePhoto.style.viewTransitionName = 'photo-plat';
+    avecTransition(() => {
+      pagePhoto.style.viewTransitionName = '';
+      page.hidden = true;
+      principal.inert = false;
+      if (anime) photo.style.viewTransitionName = 'photo-plat';
+    }, true).then(() => { carte.focus(); carteOuverte = null; });
+  };
+  document.querySelectorAll('.plat').forEach((c) => c.addEventListener('click', () => ouvrirPlat(c)));
+  $('page-retour').addEventListener('click', fermerPlat);
+  $('page-reserver').addEventListener('click', (ev) => {
+    ev.preventDefault();
+    fermerPlat();
+    setTimeout(() => { location.hash = 'carte-4'; }, 350);
+  });
+  page.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fermerPlat(); });
+
+  /* 11. Verre liquide : déformation seulement dans Chromium (Chrome, Edge), sinon verre dépoli */
+  const marques = (navigator.userAgentData && navigator.userAgentData.brands) || [];
+  const chromium = marques.some((m) => /Chromium|Google Chrome|Microsoft Edge/.test(m.brand));
+  if (chromium && window.CSS && CSS.supports('backdrop-filter', 'blur(2px)')) {
+    document.documentElement.classList.add('liquide-actif');
+    $('verre-mode').textContent = 'Ici : verre liquide, les bords tordent la photo (Chrome, Edge).';
+  } else {
+    $('verre-mode').textContent = 'Ici : verre dépoli, le repli de Safari et Firefox.';
+  }
+})();
+</script>
+</body>
+</html>
