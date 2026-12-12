@@ -1,0 +1,60 @@
+# 3. Parallaxe léger
+
+Dépôts :
+1. https://github.com/darkroomengineering/lenis : le défilement doux. Créateur : darkroom.engineering. Licence : MIT.
+2. https://gsap.com/docs/v3/Plugins/ScrollTrigger/ : ScrollTrigger de GSAP, qui relie une animation au défilement. Créateur : GSAP (GreenSock, aujourd'hui chez Webflow). Licence : « Standard No Charge » de GSAP, gratuite, usage commercial compris, extensions comprises depuis 2025 (https://gsap.com/standard-license). Ce n'est pas une licence MIT. Elle interdit surtout deux choses : s'en servir pour un outil d'animation sans code qui concurrence Webflow, et retirer les mentions de GSAP du code.
+
+Démo : https://lenis.darkroom.engineering (le site de Lenis défile avec lui).
+
+## Ce que fait l'effet
+
+Pendant le défilement, la photo bouge un peu moins vite que le texte. On sent de la profondeur, comme en regardant par la fenêtre d'un train : le paysage loin glisse moins vite que les poteaux.
+
+À quoi il sert : donner envie d'être dans le lieu ou de tenir le produit. Il se pose sur la grande photo du lieu (salle, chambre, atelier) ou du produit. Si c'est la photo du haut de page, elle s'affiche d'abord à sa place, sans fondu ; le mouvement commence au premier défilement. Jamais sur le texte : un texte qui bouge se lit mal.
+
+Réglage de départ :
+1. L'image mesure 110 % de la hauteur de son cadre : elle dépasse de 5 % en haut et de 5 % en bas.
+2. Pendant le défilement, elle glisse de 5 % de la hauteur du cadre vers le haut, puis vers le bas. Jamais plus : au-delà, une bande vide apparaît.
+3. Une image en `object-fit: cover` plus haute que son cadre perd aussi un peu sur les côtés. Ne mets ni texte ni légende dans l'image.
+
+## Lenis : le défilement doux, en option
+
+Lenis lisse le défilement. ScrollTrigger reçoit alors un mouvement régulier, et la parallaxe ne tremble pas. Mais Lenis change le défilement de tout le site, au trackpad et à la molette. Propose-le, dis ce qu'il change, et pose-le seulement avec l'accord de la personne. Sans lui, la parallaxe marche aussi, un peu moins lisse.
+
+1. Installe `lenis` et importe sa feuille `lenis/dist/lenis.css`.
+2. Active les ancres (`anchors: true`) : sinon les liens vers une section de la page ne marchent plus.
+3. Une zone qui défile à l'intérieur de la page (menu du téléphone, fenêtre, carte) prend l'attribut `data-lenis-prevent`.
+4. La réduction des mouvements est gérée d'office (`respectReducedMotion`, actif par défaut). Ne la coupe pas.
+5. Pièges connus (README et tickets du dépôt) : pas d'accrochage CSS au défilement (`scroll-snap`), sauf avec `lenis/snap` ; Lenis ne défile pas au-dessus d'une `iframe` (carte, vidéo YouTube) ; Safari limite à 60 images par seconde.
+6. Site classique : copie le contenu de `lenis.css` dans la feuille du site. Ne la charge pas depuis un CDN dans le `<head>` (fiche 0, C).
+
+## Next.js
+
+Le site a déjà Motion (`motion` ou `framer-motion`) : fais la parallaxe avec Motion (`useScroll` et `useTransform`, doc https://motion.dev/docs/react-scroll-animations). N'ajoute pas GSAP pour un seul effet. Les réglages et les contrôles de cette fiche restent les mêmes ; la réduction des mouvements passe par `useReducedMotion()`.
+
+Sinon, avec GSAP :
+
+1. Installe `gsap` et `@gsap/react`, et `lenis` si la personne veut le défilement doux.
+2. Avec Lenis : pose `<ReactLenis root />` (import depuis `lenis/react`) une seule fois, dans le gabarit commun.
+3. Relie Lenis à GSAP. Combine deux pages du dépôt de Lenis : la partie « GSAP integration » de `packages/react/README.md` (Lenis tourne dans la boucle de GSAP, `autoRaf: false`), et la partie « GSAP ScrollTrigger » du README principal (Lenis prévient ScrollTrigger à chaque défilement). La première oublie ce second point.
+4. Crée un composant client pour l'image en parallaxe. Dans `useGSAP` (de `@gsap/react`), relie un déplacement vertical de l'image au passage de son cadre à l'écran, avec `scrub: true` (l'image suit la molette pas à pas, au lieu de jouer une animation à elle).
+5. Réduction des mouvements : GSAP ne la gère pas. Utilise `gsap.matchMedia()` avec `(prefers-reduced-motion: no-preference)` : la parallaxe n'existe que dans ce cas.
+6. L'image garde `next/image`, avec sa taille. Si c'est la grande photo du haut de page, garde `priority` et ne la cache pas au départ.
+
+## Site classique
+
+1. Charge GSAP, ScrollTrigger et, si la personne l'a accepté, Lenis. Adresses fixées, vérifiées le 12 décembre 2026 :
+   1. `https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js`
+   2. `https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js`
+   3. `https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js`
+   Charge-les avec `defer`, dans cet ordre, avant le script de l'effet.
+2. Même réglage : Lenis relié à GSAP, puis un déplacement de l'image lié au défilement, sous `gsap.matchMedia()`.
+3. WordPress et Webflow : scripts chargés sur les pages qui ont la parallaxe seulement (fiche 0, F).
+4. Webflow propose déjà ses propres interactions au défilement : si elles suffisent, ne charge rien.
+
+## Contrôles propres à cet effet
+
+1. Défile lentement : l'image glisse sans trembler et sans laisser de bande vide en haut ni en bas.
+2. Clique un lien vers une section de la page : la page y va.
+3. Avec `reduce` : défilement normal, image immobile.
+4. Au téléphone : défilement naturel au doigt, pas de retard.

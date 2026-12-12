@@ -6,6 +6,7 @@ Des skills pour Claude et Codex, offerts par [Tint Studio](https://www.tintstudi
 |---|---|
 | [audit-site-7-regles](skills/audit-site-7-regles) | Audite le site d'une entreprise locale avec nos 7 règles : un score sur 7, puis les 3 corrections qui rapportent le plus. |
 | [billetterie-3d](skills/billetterie-3d) | Construit une billetterie en 3D d'un stade, d'une salle ou d'un théâtre : on clique un siège et on voit la vue depuis sa place. |
+| [effets-site-premium](skills/effets-site-premium) | Ajoute à un site les 7 effets qui le font paraître haut de gamme, sans le ralentir, à partir de dépôts gratuits dont les auteurs sont cités. |
 
 ## Installer un skill
 
@@ -23,4 +24,4 @@ L'app a besoin du skill en fichier zip. Le zip et la marche à suivre sont sur l
 
 ## Licence
 
-MIT. La bibliothèque Three.js du dossier `billetterie-3d/exemple/vendor` garde sa propre licence MIT (Three.js Authors).
+MIT. Le skill effets-site-premium ne contient aucun code des dépôts qu'il cite : chacun garde sa licence (MIT, ou licence gratuite de GSAP). La bibliothèque Three.js du dossier `billetterie-3d/exemple/vendor` garde sa propre licence MIT (Three.js Authors).
