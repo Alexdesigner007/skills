@@ -1,0 +1,11 @@
+/* Rideau avec le logo | skill transitions-page-premium (Tint Studio, MIT) | idée : dapper.agency et codrops/interlude curtain.ts (Manoela Ilic, MIT) | réécrit sans bibliothèque */
+.rideau {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  display: grid; place-items: center;
+  background: var(--rideau-fond, #2b50ff); color: var(--rideau-texte, #ffffff); /* à remplacer : couleur de la marque, couleur du logo */
+  transform: translateY(100%); visibility: hidden;
+}
+.rideau-logo { font: 700 clamp(28px, 6vw, 56px) Georgia, serif; transform: scale(0); }
+/* Arrivée après un clic : le rideau couvre déjà l'écran, aucun éclair de page nue */
+html.rideau-couvre .rideau { transform: none; visibility: visible; }
+html.rideau-couvre .rideau-logo { transform: none; }

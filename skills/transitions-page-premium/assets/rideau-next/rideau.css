@@ -1,0 +1,20 @@
+/* Rideau avec le logo. Idée : dapper.agency et codrops/interlude (Manoela Ilic, MIT). */
+.rideau-calque {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.rideau-calque[hidden] { display: none; }
+.rideau-voile { position: absolute; inset: 0; background: #000; opacity: 0; }
+.rideau-toile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--couleur-marque, #2b50ff); /* la couleur de la marque */
+  transform: translateY(100%);
+  will-change: transform;
+}
+.rideau-logo { width: clamp(120px, 22vmin, 220px); height: auto; transform: scale(0); }

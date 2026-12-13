@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les 7 transitions de page | Démo du skill transitions-page-premium</title>
+<meta name="claude:search" content="Démo interactive de 7 transitions de page pour site web : images dépliantes, tracé bleu, zoom de fenêtre, fondu avec balayage, pile de couleurs, ouverture oblique, rideau avec le logo. On clique un bouton en bas de l'écran pour passer d'une page claire à une page sombre avec la transition choisie. Page transitions, view transitions, animations de navigation.">
+<!--
+  Démo du skill transitions-page-premium (Tint Studio, licence MIT).
+  Les 7 transitions en HTML, CSS et JavaScript natif, sans bibliothèque.
+  Chaque transition est une fonction qui reçoit l'ancienne page, la nouvelle, et anime avec element.animate().
+  Changer la couleur : variable --accent ci-dessous.
+-->
+<style>
+  :root {
+    --accent: #2b50ff;
+    --fond: #f4f2ee;
+    --encre: #16161a;
+    --sombre: #0d0d12;
+    --rayon: 14px;
+    --courbe: cubic-bezier(0.76, 0, 0.24, 1);
+    --sortie: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--encre);
+    background: var(--sombre);
+    overflow: hidden;
+  }
+
+  /* La scène : les deux pages sont empilées l'une sur l'autre pendant la transition. */
+  .scene { position: fixed; inset: 0; overflow: hidden; background: var(--sombre); }
+  .page {
+    position: absolute; inset: 0;
+    overflow: auto;
+    background: var(--fond);
+    padding: 96px clamp(20px, 6vw, 80px) 48px;
+    will-change: transform, opacity, clip-path;
+  }
+  .page[hidden] { display: none; }
+  .page--b { background: #111217; color: #f4f2ee; }
+
+  .titre {
+    font-size: clamp(40px, 8vw, 104px);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+    max-width: 12ch;
+  }
+  .titre span { display: inline-block; }
+  .chapeau { margin-top: 20px; max-width: 46ch; font-size: 18px; line-height: 1.5; opacity: 0.8; }
+  .images {
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    perspective: 1200px;
+  }
+  .image {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--rayon);
+    transform-origin: 50% 100%;
+  }
+  .page--a .image:nth-child(1) { background: linear-gradient(160deg, #ffb37a, #e2552d); }
+  .page--a .image:nth-child(2) { background: linear-gradient(160deg, #9ad6c4, #2f7d68); }
+  .page--a .image:nth-child(3) { background: linear-gradient(160deg, #c8b8ff, #5a46d6); }
+  .page--b .image:nth-child(1) { background: linear-gradient(160deg, #2b50ff, #0d1a66); }
+  .page--b .image:nth-child(2) { background: linear-gradient(160deg, #f4d35e, #c47a14); }
+  .page--b .image:nth-child(3) { background: linear-gradient(160deg, #ff7eb6, #a8235f); }
+
+  /* Le menu des 7 transitions reste au-dessus de tout. */
+  .menu {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    z-index: 50;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    width: min(94vw, 980px);
+    padding: 10px;
+    border-radius: 999px;
+    background: rgba(20, 20, 26, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .menu button {
+    font: inherit; font-size: 14px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0; border-radius: 999px;
+    color: #fff; background: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .menu button:hover { background: rgba(255, 255, 255, 0.22); }
+  }
+  .menu button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .menu button[aria-disabled="true"] { opacity: 0.5; cursor: wait; }
+
+  /* Calques de transition : trait, balayage, rideau. Ils ne gênent jamais le clic. */
+  .calque { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+  .calque[hidden] { display: none; }
+  .trait { width: 100vw; height: 100vh; }
+  .trait path { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
+  .balayage {
+    inset: -100% 0;
+    background: linear-gradient(180deg, transparent 0%, rgba(13, 13, 18, 0.92) 35%, rgba(13, 13, 18, 0.92) 65%, transparent 100%);
+  }
+  .voile { position: absolute; background: #000; }
+  .rideau { background: var(--accent); display: grid; place-items: center; }
+  .rideau svg { width: 72px; height: 72px; }
+
+  .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .images { grid-template-columns: repeat(2, 1fr); }
+    .images .image:nth-child(3) { display: none; }
+    .menu { border-radius: 20px; bottom: 12px; }
+    .menu button { font-size: 13px; padding: 0 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <!-- 3 et 6. Le voile sombre posé sur l'ancienne page, sous la nouvelle. -->
+  <div class="calque voile" id="calque-voile" aria-hidden="true" hidden></div>
+  <main class="page page--a" id="page-a" aria-labelledby="titre-a">
+    <h1 class="titre" id="titre-a" tabindex="-1"><span>Des</span> <span>sites</span> <span>qui</span> <span>marquent.</span></h1>
+    <p class="chapeau">Page d'accueil. Choisis une transition en bas de l'écran pour passer à la page suivante.</p>
+    <div class="images" aria-hidden="true"><div class="image"></div><div class="image"></div><div class="image"></div></div>
+  </main>
+
+  <main class="page page--b" id="page-b" aria-labelledby="titre-b" hidden>
+    <h1 class="titre" id="titre-b" tabindex="-1"><span>Nos</span> <span>dernières</span> <span>réalisations.</span></h1>
+    <p class="chapeau">Page suivante. Choisis une autre transition pour revenir à l'accueil.</p>
+    <div class="images" aria-hidden="true"><div class="image"></div><div class="image"></div><div class="image"></div></div>
+  </main>
+</div>
+
+<!-- 2. Le trait : un seul chemin en zigzag, assez épais pour couvrir tout l'écran. -->
+<svg class="calque trait" id="calque-trait" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" hidden>
+  <path pathLength="1" stroke-width="50"
+    d="M -120 80 C 300 -40, 700 260, 1120 120 C 700 260, 260 300, -120 380 C 300 420, 700 560, 1120 500 C 700 640, 300 640, -120 760 C 300 760, 700 900, 1120 900 C 700 1020, 300 1060, -120 1100" />
+</svg>
+
+<!-- 4. Le balayage sombre. -->
+<div class="calque balayage" id="calque-balayage" aria-hidden="true" hidden></div>
+
+<!-- 7. Le rideau et son logo (remplace ce SVG par le logo du site). -->
+<div class="calque rideau" id="calque-rideau" aria-hidden="true" hidden>
+  <svg viewBox="0 0 72 72" id="logo-rideau"><path d="M10 14 L36 58 L62 14" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</div>
+
+<nav class="menu" aria-label="Choisir une transition">
+  <button type="button" data-transition="depliante">1. Images dépliantes</button>
+  <button type="button" data-transition="trace">2. Tracé bleu</button>
+  <button type="button" data-transition="zoom">3. Zoom de fenêtre</button>
+  <button type="button" data-transition="balayage">4. Fondu avec balayage</button>
+  <button type="button" data-transition="pile">5. Pile de couleurs</button>
+  <button type="button" data-transition="oblique">6. Ouverture oblique</button>
+  <button type="button" data-transition="rideau">7. Rideau avec le logo</button>
+</nav>
+
+<p class="lecteur" aria-live="polite" id="annonce"></p>
+
+<script>
+(() => {
+  const courbe = "cubic-bezier(0.76, 0, 0.24, 1)";
+  const sortie = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)");
+  const pages = [document.getElementById("page-a"), document.getElementById("page-b")];
+  const boutons = [...document.querySelectorAll(".menu button")];
+  const annonce = document.getElementById("annonce");
+  let enCours = false;
+
+  // Petite aide : lance une animation et attend sa fin.
+  const anime = (el, images, options) => el.animate(images, { fill: "both", ...options }).finished;
+  const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  // L'attribut hidden, pas la propriété : un élément SVG n'a pas de propriété hidden.
+  const montrer = (el) => el.removeAttribute("hidden");
+  const cacher = (el) => el.setAttribute("hidden", "");
+
+  // Courbes relevées sur les 7 sites (lues dans leur code le 13 déc. 2026), écrites en CSS.
+  const c = {
+    depliante: "cubic-bezier(0.645, 0.045, 0.355, 1)", // power3.inOut
+    lignes: "cubic-bezier(0.215, 0.61, 0.355, 1)",     // power3.out
+    ouverture: "cubic-bezier(0.165, 0.84, 0.44, 1)",   // power4.out
+    trace: "cubic-bezier(0.45, 0, 0.55, 1)",           // power1.inOut
+    zoom: "cubic-bezier(0.6, 0.3, 0.01, 0.99)",
+    pile: "cubic-bezier(0.5, 0, 0, 1)",
+    oblique: "cubic-bezier(0.496, 0.004, 0, 1)",
+    rideau: "cubic-bezier(0.625, 0.05, 0.01, 0.99)",
+    expoInOut: "cubic-bezier(0.87, 0, 0.13, 1)",
+    expoOut: "cubic-bezier(0.16, 1, 0.3, 1)",
+  };
+
+  // Chaque transition reçoit l'ancienne page et la nouvelle, déjà visible sous l'ancienne.
+  const transitions = {
+    // 1. La nouvelle page monte par en dessous ; ses images se déplient, ses lignes montent une par une.
+    // Adaptation en CSS : l'original courbe les images en WebGL.
+    async depliante(ancienne, nouvelle) {
+      nouvelle.style.zIndex = 2;
+      const images = [...nouvelle.querySelectorAll(".image")];
+      const mots = [...nouvelle.querySelectorAll(".titre span")];
+      images.forEach((i) => i.animate([{ transform: "rotateX(-35deg) scaleY(1.25)", opacity: 0 }], { fill: "both" }));
+      mots.forEach((m) => m.animate([{ transform: "translateY(110%)", opacity: 0 }], { fill: "both" }));
+      await Promise.all([
+        anime(ancienne, [{ transform: "translateY(0)", filter: "brightness(1)" }, { transform: "translateY(-18%)", filter: "brightness(0.5)" }], { duration: 1200, easing: c.depliante }),
+        anime(nouvelle, [{ clipPath: "inset(100% 10% 0% 10%)" }, { clipPath: "inset(0% 0% 0% 0%)" }], { duration: 1200, easing: c.depliante }),
+        ...mots.map((m, n) => anime(m, [{ transform: "translateY(110%)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 1200, delay: 500 + n * 90, easing: c.lignes })),
+        ...images.map((i, n) => anime(i, [{ transform: "rotateX(-35deg) scaleY(1.25)", opacity: 0 }, { transform: "rotateX(0) scaleY(1)", opacity: 1 }], { duration: 1400, delay: 600 + n * 90, easing: c.ouverture })),
+      ]);
+    },
+
+    // 2. Un trait bleu s'épaissit en gribouillant jusqu'à couvrir l'écran, la page change dessous,
+    // puis le trait s'efface par son début en redevenant fin.
+    async trace(ancienne, nouvelle) {
+      const calque = document.getElementById("calque-trait");
+      const chemin = calque.querySelector("path");
+      montrer(calque);
+      chemin.style.strokeDasharray = "1 1";
+      await Promise.all([
+        anime(chemin, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 1000, easing: c.trace }),
+        anime(chemin, [{ strokeWidth: 50 }, { strokeWidth: 50, offset: 0.25 }, { strokeWidth: 340 }], { duration: 1000, easing: c.trace }),
+      ]);
+      cacher(ancienne);
+      await anime(chemin, [{ strokeDashoffset: 0, strokeWidth: 340 }, { strokeDashoffset: -1, strokeWidth: 50 }], { duration: 1250, easing: c.trace });
+      cacher(calque);
+    },
+
+    // 3. L'ancienne page monte sous un voile noir ; la nouvelle s'ouvre depuis une petite boîte en bas.
+    async zoom(ancienne, nouvelle) {
+      const voile = document.getElementById("calque-voile");
+      nouvelle.style.zIndex = 2;
+      const contenu = [...nouvelle.children];
+      montrer(voile);
+      voile.style.zIndex = 1;
+      await Promise.all([
+        anime(voile, [{ opacity: 0 }, { opacity: 0.4 }], { duration: 700, easing: c.zoom }),
+        anime(ancienne, [{ transform: "translateY(0)" }, { transform: "translateY(-300px)" }], { duration: 700, easing: c.zoom }),
+        anime(nouvelle, [{ clipPath: "inset(62% 30% 6% 30% round 16px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)" }], { duration: 700, easing: c.zoom }),
+        ...contenu.map((el) => anime(el, [{ transform: "translateY(300px)" }, { transform: "translateY(0)" }], { duration: 700, easing: c.zoom })),
+      ]);
+      cacher(voile);
+      voile.style.zIndex = "";
+    },
+
+    // 4. L'ancienne page s'efface, un dégradé sombre balaie l'écran de bas en haut, la nouvelle apparaît.
+    // Adaptation en CSS : l'original fait le balayage en WebGL.
+    async balayage(ancienne, nouvelle) {
+      const calque = document.getElementById("calque-balayage");
+      nouvelle.style.zIndex = 2;
+      nouvelle.animate([{ opacity: 0 }], { fill: "both" });
+      montrer(calque);
+      const passage = anime(calque, [{ transform: "translateY(100%)" }, { transform: "translateY(-100%)" }], { duration: 1200, easing: "cubic-bezier(0.55, 0.085, 0.68, 0.53)" });
+      await anime(ancienne, [{ opacity: 1 }, { opacity: 0 }], { duration: 550, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
+      await anime(nouvelle, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: "cubic-bezier(0.445, 0.05, 0.55, 0.95)" });
+      await passage;
+      cacher(calque);
+    },
+
+    // 5. L'ancienne page descend, rétrécit et pâlit ; la nouvelle monte par le bas, en même temps.
+    async pile(ancienne, nouvelle) {
+      nouvelle.style.zIndex = 2;
+      await Promise.all([
+        anime(ancienne, [
+          { transform: "translateY(0) scale(1)", opacity: 1 },
+          { transform: "translateY(10vh) scale(0.9)", opacity: 0.5 },
+        ], { duration: 750, easing: c.pile }),
+        anime(nouvelle, [{ transform: "translateY(110vh)" }, { transform: "translateY(0)" }], { duration: 750, easing: c.pile }),
+      ]);
+    },
+
+    // 6. La nouvelle page s'ouvre en biais du haut vers le bas ; son titre arrive flou puis net.
+    async oblique(ancienne, nouvelle) {
+      const voile = document.getElementById("calque-voile");
+      nouvelle.style.zIndex = 2;
+      voile.style.zIndex = 1;
+      montrer(voile);
+      const titre = nouvelle.querySelector(".titre");
+      titre.animate([{ filter: "blur(2rem)", opacity: 0, transform: "translateY(30%)" }], { fill: "both" });
+      await Promise.all([
+        anime(voile, [{ opacity: 0 }, { opacity: 0.7 }], { duration: 1000 }),
+        anime(nouvelle, [
+          { clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% -50%)" },
+          { clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" },
+        ], { duration: 1000, easing: c.oblique }),
+        anime(titre, [
+          { filter: "blur(2rem)", opacity: 0, transform: "translateY(30%)" },
+          { filter: "blur(0rem)", opacity: 1, transform: "translateY(0)" },
+        ], { duration: 1200, delay: 300, easing: c.ouverture }),
+      ]);
+      cacher(voile);
+      voile.style.zIndex = "";
+    },
+
+    // 7. Un rideau monte par le bas en perdant ses coins arrondis, le logo éclot,
+    // puis le rideau continue vers le haut et dévoile la nouvelle page.
+    async rideau(ancienne, nouvelle) {
+      const calque = document.getElementById("calque-rideau");
+      const logo = document.getElementById("logo-rideau");
+      montrer(calque);
+      logo.animate([{ opacity: 0 }], { fill: "both" });
+      await Promise.all([
+        anime(calque, [{ transform: "translateY(100%)", borderRadius: "4em 4em 0 0" }, { transform: "translateY(0)", borderRadius: "0em" }], { duration: 800, easing: c.rideau }),
+        anime(ancienne, [{ transform: "scale(1)" }, { transform: "scale(0.8)" }], { duration: 1200, easing: c.rideau }),
+        anime(logo, [{ transform: "scale(0) rotate(15deg)", opacity: 1 }, { transform: "scale(1) rotate(0)", opacity: 1 }], { duration: 1000, delay: 225, easing: c.expoOut }),
+      ]);
+      cacher(ancienne);
+      await Promise.all([
+        anime(calque, [{ transform: "translateY(0)", borderRadius: "0em" }, { transform: "translateY(-100%)", borderRadius: "0 0 4em 4em" }], { duration: 1200, delay: 300, easing: c.expoInOut }),
+        anime(nouvelle, [{ transform: "scale(0.9)" }, { transform: "scale(1)" }], { duration: 1600, delay: 300, easing: c.expoInOut }),
+      ]);
+      cacher(calque);
+    },
+  };
+
+  // Réduction des mouvements : la page change quand même, par un fondu court.
+  async function fonduCourt(ancienne, nouvelle) {
+    nouvelle.style.zIndex = 2;
+    await anime(nouvelle, [{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+  }
+
+  // Remet chaque élément à zéro après la transition : aucune animation ne reste accrochée.
+  function nettoyer(...racines) {
+    racines.forEach((r) => {
+      [r, ...r.querySelectorAll("*")].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+      r.style.zIndex = "";
+    });
+  }
+
+  async function changerDePage(nom) {
+    if (enCours) return;
+    enCours = true;
+    boutons.forEach((b) => b.setAttribute("aria-disabled", "true"));
+
+    const ancienne = pages.find((p) => !p.hidden);
+    const nouvelle = pages.find((p) => p !== ancienne);
+    ancienne.style.zIndex = 1;
+    montrer(nouvelle);
+    nouvelle.scrollTop = 0;
+
+    try {
+      await (reduit.matches ? fonduCourt : transitions[nom])(ancienne, nouvelle);
+    } finally {
+      cacher(ancienne);
+      nettoyer(ancienne, nouvelle);
+      // Le visiteur qui navigue au clavier ou au lecteur d'écran arrive sur le titre de la nouvelle page.
+      const titre = nouvelle.querySelector(".titre");
+      titre.focus({ preventScroll: true });
+      annonce.textContent = titre.textContent;
+      boutons.forEach((b) => b.removeAttribute("aria-disabled"));
+      enCours = false;
+    }
+  }
+
+  boutons.forEach((b) => b.addEventListener("click", () => changerDePage(b.dataset.transition)));
+})();
+</script>
+</body>
+</html>
