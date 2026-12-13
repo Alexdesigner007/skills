@@ -35,7 +35,7 @@ Pas de bibliothèque par défaut : un script natif suffit (environ 1 Ko, contre 
 1. Dans le `<head>`, une ligne de script, sans `defer` : `document.documentElement.classList.add('js')`. La classe `js` est posée avant l'affichage : aucun bloc ne clignote.
 2. En CSS, seulement sous `.js` : le bloc part à l'opacité 0, décalé de 20 px ; la classe `est-vu` le ramène à sa place (`transition` sur `opacity` et `transform`, 0,5 s, `cubic-bezier(0.22, 1, 0.36, 1)`). Dans une liste, un écart de 0,08 s par élément (`transition-delay`).
 3. Le script de l'effet, en `defer` : un `IntersectionObserver` pose `est-vu` quand le bloc entre à l'écran, puis cesse de l'observer.
-4. Si le script de l'effet ne charge pas, rien n'apparaît : ajoute une sécurité. Exemple : un `setTimeout` de 3 s, posé dans la ligne du `<head>`, qui pose `est-vu` sur tous les blocs si le script n'a pas démarré.
+4. Si le script de l'effet ne charge pas, rien n'apparaît : ajoute une sécurité. Le script de l'effet pose `window.apparitionsPretes = true` au démarrage. Dans la ligne du `<head>`, un `setTimeout` de 3 s vérifie ce drapeau : faux, il pose `est-vu` sur tous les blocs.
 5. Réduction des mouvements : sous `@media (prefers-reduced-motion: reduce)`, pas de décalage, fondu seul ou rien.
 6. Sans JavaScript, la classe `js` n'existe pas : tout se lit.
 7. Motion déjà dans le site, en CDN (`https://cdn.jsdelivr.net/npm/motion@15.0.2/dist/motion.js`, version fixée, vérifiée le 12 décembre 2026) : il s'appelle `window.Motion` (`Motion.inView`, `Motion.animate`, `Motion.stagger`). Passe à `animate` un tableau ou un sélecteur, jamais `element.children` : avec `element.children`, rien ne bouge, sans erreur, et les blocs restent invisibles.

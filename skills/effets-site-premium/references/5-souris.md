@@ -26,7 +26,7 @@ Pose cet effet seulement si plus de la moitié des visiteurs vient de l'ordinate
 6. Il ne cache pas la flèche normale de la souris. Garde-la visible : le visiteur sait toujours où il clique.
 7. Noms dans le navigateur, en CDN : `window.MouseFollower`, branché par `MouseFollower.registerGSAP(window.gsap)`.
 8. Aucune option ne cache le rond au défilement (version 1.2.1). Écris-le : `cursor.hide()` au défilement, `cursor.show()` au mouvement de la souris.
-9. Le rond agrandi (environ 40 px de rayon avec un mot) déborde de la photo quand la souris est au bas de celle-ci, et peut toucher le titre. Garde un mot court, et réduis le rond si besoin (`.mf-cursor.-text:before { transform: scale(1.2); }`).
+9. Le rond agrandi (environ 40 px de rayon avec un mot) déborde de la photo quand la souris est au bas de celle-ci, et peut toucher le titre. Garde un mot court, et réduis le rond si besoin : `html .mf-cursor.-text::before { transform: scale(1.2); }`. Le `html` en tête est nécessaire : la feuille du curseur, chargée après celle du site, gagnerait sinon, sans erreur. Vérifie le rond agrandi à l'écran.
 
 ## La condition de départ, dans les deux familles
 

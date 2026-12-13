@@ -18,20 +18,21 @@ Réglage de départ :
 3. Photo du haut de page : elle est déjà à l'écran à l'ouverture. Elle part de 0 et descend jusqu'à +5 % du cadre pendant que le cadre sort par le haut (début : haut du cadre en haut de l'écran ; fin : bas du cadre en haut de l'écran). À l'ouverture, elle est donc à sa place.
 4. Attention au calcul : un `translateY` en % se calcule sur l'image (110 % du cadre), pas sur le cadre. 5 % du cadre = 4,545 % de l'image. Le plus sûr : écrire le déplacement en `vh` ou en pixels calculés sur le cadre.
 5. Une image en `object-fit: cover` plus haute que son cadre perd aussi un peu sur les côtés. Ne mets ni texte ni légende dans l'image.
-6. Matière : la photo fait au moins 1 600 px de large. Plus petite, agrandie de 10 %, elle devient floue. Sinon, écarte la parallaxe et dis pourquoi.
+6. Matière : la photo fait au moins 1 600 px de large. Plus petite, agrandie de 10 %, elle devient floue. Sinon, écarte la parallaxe et dis pourquoi. Mode conseil : lis la taille dans l'adresse de l'image (exemple : `-768x512.jpg`) ; sans indice, pose l'effet sous condition, écrite en tête de la demande.
 
 ## Lenis : le défilement doux, en option
 
-Lenis lisse le défilement. ScrollTrigger reçoit alors un mouvement régulier, et la parallaxe ne tremble pas. Mais Lenis change le défilement de tout le site, au trackpad et à la molette. Propose-le, dis ce qu'il change, et pose-le seulement avec l'accord de la personne. Sans lui, la parallaxe marche aussi, un peu moins lisse.
+Lenis lisse le défilement. ScrollTrigger reçoit alors un mouvement régulier, et la parallaxe ne tremble pas. Mais Lenis change le défilement de tout le site, au trackpad et à la molette. Propose-le, dis ce qu'il change, et pose-le seulement avec l'accord de la personne. Sans lui, la parallaxe marche aussi, un peu moins lisse. Mode conseil : la demande se fait sans Lenis ; ajoute en fin de demande une option « si le client accepte le défilement doux ».
 
 1. Installe `lenis` et importe sa feuille `lenis/dist/lenis.css`.
-2. Active les ancres (`anchors: true`) : sinon les liens vers une section de la page ne marchent plus.
-3. Une zone qui défile à l'intérieur de la page (menu du téléphone, fenêtre, carte) prend l'attribut `data-lenis-prevent`.
-4. La réduction des mouvements est gérée d'office (`respectReducedMotion`, actif par défaut). Ne la coupe pas.
-5. Pièges connus (README et tickets du dépôt) : pas d'accrochage CSS au défilement (`scroll-snap`), sauf avec `lenis/snap` ; Lenis ne défile pas au-dessus d'une `iframe` (carte, vidéo YouTube) ; Safari limite à 60 images par seconde.
-6. Lenis sert à tout le site : il va dans le gabarit commun, sur toutes les pages (fiche 0, C). GSAP et la parallaxe restent sur leurs pages.
-7. Lenis annule un défilement lancé par un script (`window.scrollTo`, retour en haut, passage au premier champ en erreur). Ces scripts passent par `lenis.scrollTo`.
-8. Site classique : copie le contenu de `lenis.css` dans la feuille du site. Ne la charge pas depuis un CDN dans le `<head>` (fiche 0, C).
+2. Active les ancres (`anchors: true`) : sinon les liens vers une section de la page ne marchent plus. Menu fixe en haut de l'écran : `anchors: { offset: -<hauteur du menu en px> }`, sinon le menu couvre le titre de la section.
+3. Qui fait tourner Lenis : sur une page sans GSAP, `autoRaf: true` (sinon la page ne défile plus du tout : `autoRaf` vaut `false` par défaut). Sur une page avec GSAP, `autoRaf: false` et la boucle de GSAP. Un seul fichier commun peut tester `window.gsap` pour choisir.
+4. Une zone qui défile à l'intérieur de la page (menu du téléphone, fenêtre, carte) prend l'attribut `data-lenis-prevent`.
+5. La réduction des mouvements est gérée d'office (`respectReducedMotion`, actif par défaut). Ne la coupe pas.
+6. Pièges connus (README et tickets du dépôt) : pas d'accrochage CSS au défilement (`scroll-snap`), sauf avec `lenis/snap` ; Lenis ne défile pas au-dessus d'une `iframe` (carte, vidéo YouTube) ; Safari limite à 60 images par seconde.
+7. Lenis sert à tout le site : il va dans le gabarit commun, sur toutes les pages (fiche 0, C). GSAP et la parallaxe restent sur leurs pages.
+8. Lenis annule un défilement lancé par un script (`window.scrollTo`, retour en haut, passage au premier champ en erreur). Ces scripts passent par `lenis.scrollTo`.
+9. Site classique : copie le contenu de `lenis.css` dans la feuille du site. Ne la charge pas depuis un CDN dans le `<head>` (fiche 0, C).
 
 ## Next.js
 
@@ -58,6 +59,7 @@ Sinon, avec GSAP :
 2. Si Lenis est là, relie-le à GSAP (README de Lenis, partie « GSAP ScrollTrigger »). Sans Lenis, rien à relier. Puis un déplacement de l'image lié au défilement, sous `gsap.matchMedia()`.
 3. WordPress et Webflow : GSAP et la parallaxe sur les pages qui ont la parallaxe seulement ; Lenis, s'il est accepté, sur tout le site (fiche 0, F).
 4. Webflow propose déjà ses propres interactions au défilement : si elles suffisent, ne charge rien.
+5. Elementor : ses « Motion Effects » (Défilement vertical) font une parallaxe sans script. Ils suffisent s'ils restent dans la course de cette fiche (vitesse basse, environ 1 sur leur échelle de 10 ; estimation, à régler à l'écran). Ne les mélange pas avec GSAP sur le même bloc.
 
 ## Contrôles propres à cet effet
 

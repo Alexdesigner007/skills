@@ -10,7 +10,7 @@ De petits mouvements qui répondent au geste : un reflet qui passe sur le bouton
 
 À quoi il sert : le visiteur voit le bouton de l'action et sait que son clic a marché. C'est l'effet le plus proche de la vente, et le plus petit travail. Pose-le d'abord sur le bouton de l'action, puis sur les liens et les formulaires.
 
-Réglage de départ : 0,25 à 0,35 s. Une flèche qui avance de 3 px. Un bouton qui grossit de 2 % au plus.
+Réglage de départ : survol en 0,25 à 0,35 s. Une flèche qui avance de 3 px. Un bouton qui grossit de 2 % au plus. Un passage du reflet : 0,8 à 1,2 s (estimation, à régler à l'écran).
 
 Un seul bouton du site a un reflet ou une pulsation : celui de l'action. S'il revient plusieurs fois sur la page, un seul reflet passe à la fois à l'écran. Le bouton de l'en-tête réagit au survol seulement. Sur la page de l'action elle-même (exemple : /reserver), le bouton qui y mène reste calme. Le reflet passe une ou deux fois quand le bouton arrive à l'écran, puis au survol. Il ne tourne jamais en boucle (fiche 0, A et B). Au repos, le reflet est caché : arrêté en cours de route, il laisserait une tache claire sur le bouton. Tous les autres boutons restent calmes et ne bougent qu'au survol.
 
@@ -46,7 +46,7 @@ Magic UI ne s'utilise pas hors de React et Tailwind. Écris l'effet en CSS. C'es
 4. Sous `@media (prefers-reduced-motion: reduce)` : plus de reflet qui passe, plus de pulsation.
 5. Inspire-toi d'un composant de Magic UI pour l'idée (le reflet, l'onde, la flèche), puis écris ta version. Cite-le en commentaire. Son code tourne en boucle : ta version passe une ou deux fois, puis s'arrête.
 6. Le reflet qui passe quand le bouton arrive à l'écran demande un petit script (`IntersectionObserver`, natif, sans bibliothèque) qui pose une classe une fois. Sans script possible (outil fermé), garde le reflet au survol seulement.
-7. WordPress : la feuille de style du thème enfant, ou le champ CSS du constructeur de pages. Outil fermé (Wix, Squarespace) : le champ « CSS personnalisé », s'il existe.
+7. WordPress : la feuille de style du thème enfant, ou le champ CSS du constructeur de pages. Elementor : mets une classe CSS sur le widget Bouton (onglet Avancé) et vise-la dans le CSS ; n'utilise pas en plus son « Hover Animation » sur ce bouton. Outil fermé (Wix, Squarespace) : le champ « CSS personnalisé », s'il existe.
 
 ## Contrôles propres à cet effet
 

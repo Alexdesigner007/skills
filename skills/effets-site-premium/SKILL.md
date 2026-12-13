@@ -49,6 +49,8 @@ Un effet a un seul travail : aider le visiteur à faire **l'action du site** (r�
 
 Ces sites ont été ouverts et regardés le 12 décembre 2026. Ils montrent l'effet ; ils n'utilisent pas tous le dépôt de la fiche.
 
+Noms à donner au patron, sans mot technique : 1. le passage décoré entre deux sections ; 2. le fondu entre les pages ; 3. la photo en profondeur ; 4. les blocs qui arrivent un par un ; 5. le rond qui suit la souris ; 6. les photos qui se posent ; 7. le bouton qui répond.
+
 ## Étape 1 : cadrer
 
 **Mode dossier et mode capture.** Pose ces questions en une seule fois. Si la personne ne répond pas à l'une d'elles, déduis la réponse du site et écris « déduit ».
@@ -127,7 +129,7 @@ Rends dans cet ordre, en suivant `references/ecriture-claire.md`.
 6. Les effets écartés, avec leur raison en une phrase.
 7. La mise en garde sur les licences (fin de ce fichier).
 
-**Mode conseil et mode capture.** La réponse a deux parties. La première est pour le patron : 400 mots au plus, sans mot technique. La seconde est pour son développeur.
+**Mode conseil et mode capture.** La réponse a deux parties. La première est pour le patron : 400 mots au plus, aucun mot technique, même expliqué. Chaque effet y prend son nom pour le patron (liste sous le tableau « un effet sert à vendre »). Les noms de marque (WordPress, le nom de son outil de réservation) sont permis. La seconde est pour son développeur.
 
 Pour le patron :
 
@@ -139,8 +141,10 @@ Pour le patron :
 
 Pour le développeur, sous le titre « À donner à votre développeur » :
 
-6. Pour chaque effet, une demande prête à coller dans Claude Code ou à donner au développeur. Il n'a peut-être pas le skill : la demande se suffit à elle-même. Elle dit l'effet, l'endroit et le résultat attendu ; elle reprend les réglages chiffrés de la fiche 0 et de la fiche de l'effet ; elle cite le dépôt, son créateur et sa licence ; elle finit par les contrôles propres à l'effet (bas de sa fiche). Elle peut nommer ce skill comme source : https://github.com/Alexdesigner007/skills. Les mots techniques y sont permis.
-7. Une fois, après les demandes : les contrôles communs de la fiche 8 (réduction des mouvements, téléphone, vitesse, relecture par un regard neuf).
+6. Pour chaque effet, une demande prête à coller dans Claude Code ou à donner au développeur. Il n'a peut-être pas le skill : la demande se suffit à elle-même. Elle dit l'effet, l'endroit et le résultat attendu ; elle reprend les réglages chiffrés qui touchent l'effet (les lignes utiles du tableau A de la fiche 0, puis B1, C1, D1) et ceux de la fiche de l'effet ; elle cite le dépôt, son créateur et sa licence (code écrit de zéro : « idée de » suivi du dépôt, sans fichier de licence) ; elle finit par les contrôles propres à l'effet (bas de sa fiche). Elle peut nommer ce skill comme source : https://github.com/Alexdesigner007/skills. Les mots techniques y sont permis.
+7. Une fois, après les demandes : les contrôles communs de la fiche 8, parties B à F (réduction des mouvements, téléphone, vitesse, code, relecture par un regard neuf).
+
+Ce que le mode conseil ne peut pas trancher (la taille d'une photo, l'accord pour le défilement doux, la version de WordPress) s'écrit comme une condition en tête de la demande, jamais comme une question.
 8. La mise en garde sur les licences (fin de ce fichier).
 
 Mode conseil, ensuite : une ligne qui propose d'affiner le choix si la personne envoie une capture de la page entière et le nom de l'outil qui a fait le site.
