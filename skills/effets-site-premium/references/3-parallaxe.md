@@ -14,8 +14,11 @@ Pendant le défilement, la photo bouge un peu moins vite que le texte. On sent d
 
 Réglage de départ :
 1. L'image mesure 110 % de la hauteur de son cadre : elle dépasse de 5 % en haut et de 5 % en bas.
-2. Pendant le défilement, elle glisse de 5 % de la hauteur du cadre vers le haut, puis vers le bas. Jamais plus : au-delà, une bande vide apparaît.
-3. Une image en `object-fit: cover` plus haute que son cadre perd aussi un peu sur les côtés. Ne mets ni texte ni légende dans l'image.
+2. Photo plus bas dans la page : pendant que le cadre traverse l'écran (de son entrée par le bas à sa sortie par le haut), l'image passe de +5 % à -5 % du cadre. Jamais plus : au-delà, une bande vide apparaît.
+3. Photo du haut de page : elle est déjà à l'écran à l'ouverture. Elle part de 0 et descend jusqu'à +5 % du cadre pendant que le cadre sort par le haut (début : haut du cadre en haut de l'écran ; fin : bas du cadre en haut de l'écran). À l'ouverture, elle est donc à sa place.
+4. Attention au calcul : un `translateY` en % se calcule sur l'image (110 % du cadre), pas sur le cadre. 5 % du cadre = 4,545 % de l'image. Le plus sûr : écrire le déplacement en `vh` ou en pixels calculés sur le cadre.
+5. Une image en `object-fit: cover` plus haute que son cadre perd aussi un peu sur les côtés. Ne mets ni texte ni légende dans l'image.
+6. Matière : la photo fait au moins 1 600 px de large. Plus petite, agrandie de 10 %, elle devient floue. Sinon, écarte la parallaxe et dis pourquoi.
 
 ## Lenis : le défilement doux, en option
 
@@ -26,17 +29,21 @@ Lenis lisse le défilement. ScrollTrigger reçoit alors un mouvement régulier, 
 3. Une zone qui défile à l'intérieur de la page (menu du téléphone, fenêtre, carte) prend l'attribut `data-lenis-prevent`.
 4. La réduction des mouvements est gérée d'office (`respectReducedMotion`, actif par défaut). Ne la coupe pas.
 5. Pièges connus (README et tickets du dépôt) : pas d'accrochage CSS au défilement (`scroll-snap`), sauf avec `lenis/snap` ; Lenis ne défile pas au-dessus d'une `iframe` (carte, vidéo YouTube) ; Safari limite à 60 images par seconde.
-6. Site classique : copie le contenu de `lenis.css` dans la feuille du site. Ne la charge pas depuis un CDN dans le `<head>` (fiche 0, C).
+6. Lenis sert à tout le site : il va dans le gabarit commun, sur toutes les pages (fiche 0, C). GSAP et la parallaxe restent sur leurs pages.
+7. Lenis annule un défilement lancé par un script (`window.scrollTo`, retour en haut, passage au premier champ en erreur). Ces scripts passent par `lenis.scrollTo`.
+8. Site classique : copie le contenu de `lenis.css` dans la feuille du site. Ne la charge pas depuis un CDN dans le `<head>` (fiche 0, C).
 
 ## Next.js
 
-Le site a déjà Motion (`motion` ou `framer-motion`) : fais la parallaxe avec Motion (`useScroll` et `useTransform`, doc https://motion.dev/docs/react-scroll-animations). N'ajoute pas GSAP pour un seul effet. Les réglages et les contrôles de cette fiche restent les mêmes ; la réduction des mouvements passe par `useReducedMotion()`.
+Le site a déjà Motion (`motion` ou `framer-motion`), ou Motion arrive avec l'effet 4 dans la même séance : fais la parallaxe avec Motion (`useScroll` et `useTransform`, doc https://motion.dev/docs/react-scroll-animations). N'ajoute pas GSAP pour un seul effet. Les réglages et les contrôles de cette fiche restent les mêmes.
+1. Réduction des mouvements : lis `useReducedMotion()`, mais garde toujours `style={{ y }}` sur l'image. Avec la réduction, donne à `useTransform` une plage nulle (`["0%", "0%"]`). Un `style` qui change selon la réduction crée une erreur d'hydratation (le HTML du serveur diffère de celui du navigateur).
+2. Avec Lenis : pose `<ReactLenis root options={{ anchors: true }} />` dans le gabarit commun. Il n'y a rien à relier : Motion lit le défilement de la page.
 
 Sinon, avec GSAP :
 
 1. Installe `gsap` et `@gsap/react`, et `lenis` si la personne veut le défilement doux.
 2. Avec Lenis : pose `<ReactLenis root />` (import depuis `lenis/react`) une seule fois, dans le gabarit commun.
-3. Relie Lenis à GSAP. Combine deux pages du dépôt de Lenis : la partie « GSAP integration » de `packages/react/README.md` (Lenis tourne dans la boucle de GSAP, `autoRaf: false`), et la partie « GSAP ScrollTrigger » du README principal (Lenis prévient ScrollTrigger à chaque défilement). La première oublie ce second point.
+3. Avec Lenis seulement : relie Lenis à GSAP. Combine deux pages du dépôt de Lenis : la partie « GSAP integration » de `packages/react/README.md` (Lenis tourne dans la boucle de GSAP, `autoRaf: false`), et la partie « GSAP ScrollTrigger » du README principal (Lenis prévient ScrollTrigger à chaque défilement). La première oublie ce second point.
 4. Crée un composant client pour l'image en parallaxe. Dans `useGSAP` (de `@gsap/react`), relie un déplacement vertical de l'image au passage de son cadre à l'écran, avec `scrub: true` (l'image suit la molette pas à pas, au lieu de jouer une animation à elle).
 5. Réduction des mouvements : GSAP ne la gère pas. Utilise `gsap.matchMedia()` avec `(prefers-reduced-motion: no-preference)` : la parallaxe n'existe que dans ce cas.
 6. L'image garde `next/image`, avec sa taille. Si c'est la grande photo du haut de page, garde `priority` et ne la cache pas au départ.
@@ -48,8 +55,8 @@ Sinon, avec GSAP :
    2. `https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js`
    3. `https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js`
    Charge-les avec `defer`, dans cet ordre, avant le script de l'effet.
-2. Même réglage : Lenis relié à GSAP, puis un déplacement de l'image lié au défilement, sous `gsap.matchMedia()`.
-3. WordPress et Webflow : scripts chargés sur les pages qui ont la parallaxe seulement (fiche 0, F).
+2. Si Lenis est là, relie-le à GSAP (README de Lenis, partie « GSAP ScrollTrigger »). Sans Lenis, rien à relier. Puis un déplacement de l'image lié au défilement, sous `gsap.matchMedia()`.
+3. WordPress et Webflow : GSAP et la parallaxe sur les pages qui ont la parallaxe seulement ; Lenis, s'il est accepté, sur tout le site (fiche 0, F).
 4. Webflow propose déjà ses propres interactions au défilement : si elles suffisent, ne charge rien.
 
 ## Contrôles propres à cet effet

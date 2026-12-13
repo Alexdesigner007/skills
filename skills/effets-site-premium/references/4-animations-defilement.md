@@ -21,20 +21,25 @@ Ne l'applique pas partout. Une page où chaque paragraphe apparaît en fondu par
 1. Installe `motion`.
 2. Crée un petit composant client « Apparition » qui reçoit ses enfants. Il utilise `motion` de `motion/react`, avec `whileInView` et `viewport={{ once: true }}` (doc : https://motion.dev/docs/react).
 3. Le texte reste écrit dans la page serveur. Le composant l'entoure seulement.
-4. Motion écrit l'état de départ (presque invisible) dans le code reçu. Sans JavaScript, ou pendant un chargement lent, le bloc resterait invisible. Ajoute dans le `<head>` une balise `<noscript>` avec une règle qui rend ces blocs visibles (opacité 1, sans déplacement, avec `!important`).
-5. Réduction des mouvements : Motion ne la gère pas d'office. Entoure le site avec `<MotionConfig reducedMotion="user">` : les déplacements s'arrêtent, le fondu reste. Doc : https://motion.dev/docs/react-accessibility.
+4. Motion écrit l'état de départ (presque invisible) dans le code reçu. Sans JavaScript, le bloc resterait invisible : ajoute dans le `<head>` une balise `<noscript>` avec une règle qui rend ces blocs visibles (opacité 1, sans déplacement, avec `!important`). Pendant un chargement lent, le bloc reste caché jusqu'à l'arrivée du JavaScript : le `<noscript>` n'y peut rien. N'entoure donc aucun bloc du premier écran, et mets ce point dans « À vérifier par vous ».
+5. Réduction des mouvements : Motion ne la gère pas d'office. Entoure le site avec `<MotionConfig reducedMotion="user">` : les déplacements s'arrêtent, le fondu reste. `MotionConfig` vit dans un petit composant client à part (`"use client"`), posé dans le gabarit commun. Doc : https://motion.dev/docs/react-accessibility.
 6. Le site a déjà `framer-motion` : garde-le. C'est l'ancien nom de la même bibliothèque. Ne l'installe pas une deuxième fois sous le nom `motion`. L'import reste alors `framer-motion`, pas `motion/react`.
 7. Un compteur de chiffres (de 0 à 120) : le vrai chiffre est écrit dans la page reçue. Le script le remplace par 0 seulement au moment de l'animer. Sinon Google et les IA lisent « 0 ». Écris le chiffre au format de la langue de la page (`fr-FR` : « 1 200 », pas « 1,200 »).
 8. Pas d'apparition sur le haut de page (fiche 0, C).
-9. Sous la réduction des mouvements, Motion écrit un avertissement dans la console. C'est normal.
+9. Sous la réduction des mouvements, Motion écrit un avertissement dans la console, en mode développement seulement. C'est normal.
 
 ## Site classique
 
-1. Charge Motion par npm ou par `https://cdn.jsdelivr.net/npm/motion@15.0.2/dist/motion.js` (version fixée, vérifiée le 12 décembre 2026).
-2. Utilise `inView` et `animate` de `motion` : quand le bloc entre à l'écran, lance le fondu, une seule fois.
-3. Réduction des mouvements : à faire toi-même. Lis `window.matchMedia("(prefers-reduced-motion: reduce)")` : si c'est vrai, affiche les blocs sans animation.
-4. Le bloc est visible sans JavaScript. Cache-le au départ seulement quand le script est chargé (une classe posée par le script sur `<html>`). Sinon, un script qui ne charge pas laisse une page vide.
-5. Webflow et WordPress (avec Elementor) ont des animations d'entrée intégrées : si elles suffisent, ne charge rien.
+Pas de bibliothèque par défaut : un script natif suffit (environ 1 Ko, contre 72 Ko pour Motion, mesuré dans un test de ce skill). Motion seulement s'il est déjà dans le site.
+
+1. Dans le `<head>`, une ligne de script, sans `defer` : `document.documentElement.classList.add('js')`. La classe `js` est posée avant l'affichage : aucun bloc ne clignote.
+2. En CSS, seulement sous `.js` : le bloc part à l'opacité 0, décalé de 20 px ; la classe `est-vu` le ramène à sa place (`transition` sur `opacity` et `transform`, 0,5 s, `cubic-bezier(0.22, 1, 0.36, 1)`). Dans une liste, un écart de 0,08 s par élément (`transition-delay`).
+3. Le script de l'effet, en `defer` : un `IntersectionObserver` pose `est-vu` quand le bloc entre à l'écran, puis cesse de l'observer.
+4. Si le script de l'effet ne charge pas, rien n'apparaît : ajoute une sécurité. Exemple : un `setTimeout` de 3 s, posé dans la ligne du `<head>`, qui pose `est-vu` sur tous les blocs si le script n'a pas démarré.
+5. Réduction des mouvements : sous `@media (prefers-reduced-motion: reduce)`, pas de décalage, fondu seul ou rien.
+6. Sans JavaScript, la classe `js` n'existe pas : tout se lit.
+7. Motion déjà dans le site, en CDN (`https://cdn.jsdelivr.net/npm/motion@15.0.2/dist/motion.js`, version fixée, vérifiée le 12 décembre 2026) : il s'appelle `window.Motion` (`Motion.inView`, `Motion.animate`, `Motion.stagger`). Passe à `animate` un tableau ou un sélecteur, jamais `element.children` : avec `element.children`, rien ne bouge, sans erreur, et les blocs restent invisibles.
+8. Webflow et WordPress (avec Elementor) ont des animations d'entrée intégrées : si elles suffisent, ne charge rien.
 
 ## Contrôles propres à cet effet
 

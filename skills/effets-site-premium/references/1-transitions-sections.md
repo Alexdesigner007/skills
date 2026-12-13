@@ -18,12 +18,12 @@ La section suivante monte par-dessus la précédente pendant le défilement. Leu
 4. La réduction des mouvements est gérée : avec `reduce`, aucun effet ne se charge et le bord reste droit. Garde ce comportement.
 5. La démo utilise ScrollSmoother (le défilement doux de GSAP). Si le site a déjà Lenis (fiche 3), retire ScrollSmoother. Un seul défilement doux.
 6. La démo est pensée pour une jonction : le haut de page qui laisse monter la page suivante. Plus bas dans la page, il faut adapter les points de départ et d'arrivée du défilement.
-7. La démo cache la page jusqu'au chargement des images et des polices (classe `loading`). Ne reprends pas cette attente (fiche 0, C).
+7. La démo cache la page jusqu'au chargement des images et des polices (classe `loading`). Ne reprends pas cette attente (fiche 0, C). Certaines variantes agrandissent le cadre de la photo au démarrage (réglage `bleed`, voir le `AGENTS.md` du dépôt) : pose cette hauteur finale en CSS dès le départ, sinon la page saute.
 
 ## Choisir la variante
 
 1. Ouvre la démo en ligne depuis le README et regarde les 11 variantes.
-2. Prends la matière qui rappelle le métier : l'encre pour un studio créatif, la pierre pour un artisan, la brume pour un hôtel en montagne. Dis ce lien à la personne en une phrase.
+2. Prends la matière qui rappelle le métier. Les 11 variantes : en WebGL, Ink (encre), Fray (tissu), Typeset (lettres), Contour, Marble (marbre), Mist (brume), Craquelure ; en canvas 2D, Crumble (miettes), Roots (racines), Sediment (sable), Shavings (copeaux). Exemples : Ink pour un studio créatif, Shavings pour un menuisier, Marble pour un tailleur de pierre, Mist pour un hôtel en montagne. Dis ce lien à la personne en une phrase.
 3. Préfère une variante en canvas 2D si le public vient surtout du téléphone.
 
 ## Next.js

@@ -2,7 +2,7 @@
 
 Fais chaque contrôle dans le navigateur. Note « Vu », « À corriger » ou « Non vérifié ». Un contrôle « Non vérifié » part dans la liste « À vérifier par vous », avec la façon de le faire en 2 minutes.
 
-En mode conseil (sans terminal), tu ne fais aucun contrôle : rends cette liste à la personne, à faire après la pose.
+En mode conseil (sans terminal), tu ne fais aucun contrôle. Les contrôles de cette fiche vont dans la partie « À donner à votre développeur ». Le patron reçoit seulement le test de 2 minutes (fiche mère, étape 6).
 
 Pas de navigateur que tu peux piloter ? Un navigateur automatique (Playwright) fait l'affaire : son réglage `reducedMotion: 'reduce'` remplace le menu de Chrome. Si Playwright n'a pas ses navigateurs, il peut utiliser le Chrome installé (`channel: 'chrome'`). Sinon, chaque contrôle passe dans « À vérifier par vous ».
 
@@ -25,18 +25,19 @@ Pas de navigateur que tu peux piloter ? Un navigateur automatique (Playwright) f
 
 ## D. La vitesse
 
-1. Lance Lighthouse (outils de développement de Chrome, onglet Lighthouse, mode téléphone) avant et après les effets, sur la même page. Mesure la version de production (Next.js : `npm run build` puis `npm start`), jamais le mode développement. Fais 2 passages chaque fois : la note varie d'un passage à l'autre. En terminal : `npx lighthouse <adresse> --only-categories=performance` (mode téléphone par défaut).
+1. Lance Lighthouse (outils de développement de Chrome, onglet Lighthouse, mode téléphone) avant et après les effets, sur la même page. Mesure la version de production (Next.js : `npm run build` puis `npm start`), jamais le mode développement. Fais 2 passages chaque fois : la note varie d'un passage à l'autre. En terminal : `npx lighthouse <adresse> --only-categories=performance --chrome-flags="--headless=new"` (mode téléphone par défaut). Curseur posé (effet 5) : un passage de plus avec `--preset=desktop`, car le mode téléphone ne le charge pas.
 2. Compare LCP, CLS et TBT (le temps où la page ne répond pas, proche de l'INP en laboratoire). Seuils de la fiche 0, C.
 3. Si une mesure passe de « bon » à « à améliorer » : trouve l'effet en cause, allège-le ou propose de le retirer. Dis le coût à la personne ; elle tranche.
 4. Sans Lighthouse : demande-lui de lancer https://pagespeed.web.dev sur l'adresse d'essai et de te donner les chiffres.
 
 ## E. Le code
 
-1. Console du navigateur : aucune erreur. Un avertissement de Motion sous la réduction des mouvements est normal.
+1. Console du navigateur : aucune erreur due aux effets. Une erreur qui ne vient pas des effets (icône du site manquante, script d'une extension) se signale en une ligne. Un avertissement de Motion sous la réduction des mouvements, en mode développement, est normal.
 2. Next.js, ou site classique avec swup : changer 5 fois de page, aucun effet en double (un seul curseur, un seul défilement doux).
-3. Chaque fichier d'effet cite son dépôt, son créateur et sa licence en commentaire.
-4. Next.js : le site se construit sans erreur (`npm run build`).
-5. Site classique sans npm : la page fonctionne servie par un serveur local, et en navigation privée (sans cache).
+3. Chaque bibliothèque n'est chargée qu'une fois par page (onglet Réseau : un seul `gsap`).
+4. Chaque fichier d'effet cite son dépôt, son créateur et sa licence en commentaire.
+5. Next.js : le site se construit sans erreur (`npm run build`).
+6. Site classique sans npm : la page fonctionne servie par un serveur local, et en navigation privée (sans cache).
 
 ## F. La relecture par un regard neuf
 

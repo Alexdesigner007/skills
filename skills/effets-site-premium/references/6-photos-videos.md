@@ -17,7 +17,7 @@ La règle : les photos se posent, elles ne se déforment pas. Une photo écrasé
 1. C'est une démo à adapter, pas un paquet npm. Une page par variante (`index.html` à `index12.html`), un script par variante (`js/demo<N>/index.js`). Elle s'ouvre par un serveur local.
 2. Elle utilise GSAP avec ScrollTrigger et Lenis, copiés dans `js/`. Les variantes 10 à 12 dessinent les photos en WebGL avec three.js (plus lourd).
 3. Les effets sont liés au défilement : ils reculent quand on remonte. C'est normal (fiche 0, A).
-4. La plupart des variantes font sortir les photos de l'écran en les déformant (rétrécir, s'écraser, s'étirer, partir de côté). Une seule les pose à leur place : **la variante 09 « Out of the Depth »**. Sous le milieu de l'écran, les photos arrivent du fond, plus petites et plus sombres ; au milieu, elles sont à leur place, entières, et ne bougent plus. Prends-la par défaut. Dis à la personne que le bas de l'écran montre des photos encore en chemin.
+4. La plupart des variantes font sortir les photos de l'écran en les déformant (rétrécir, s'écraser, s'étirer, partir de côté). La seule qui les pose à leur place sans WebGL : **la variante 09 « Out of the Depth »** (les variantes 10 à 12 le font aussi, mais en WebGL, plus lourd). Sous le milieu de l'écran, les photos arrivent du fond, plus petites et plus sombres ; au milieu, elles sont à leur place, entières, et ne bougent plus. Prends-la par défaut. Dis à la personne que le bas de l'écran montre des photos encore en chemin.
 5. La démo cache toute la page jusqu'au chargement des photos (classe `loading`). Retire cette attente (fiche 0, C).
 6. Les photos de la démo sont des fonds CSS (`background-image`), pas des balises `<img>`. Dans le site, remets de vraies images, avec texte alternatif, `width` et `height`. Le script les vise alors à la place des fonds.
 7. Le script déplace la photo, pas la carte. Une légende (« Chambre 1 ») posée à côté de la photo resterait sur place pendant que la photo bouge. Mets la légende dans l'élément qui bouge, avec la photo.
@@ -36,8 +36,9 @@ La règle : les photos se posent, elles ne se déforment pas. Une photo écrasé
 
 1. Installe `gsap` et `@gsap/react`.
 2. Lis le script de la variante 09 dans le dépôt. Réécris-le dans un composant client avec `useGSAP`. Garde le fichier `LICENSE` de Codrops à côté.
-3. Les photos restent des `next/image` avec leur taille. Aucune n'a `loading="lazy"` si la galerie est dans le premier écran.
-4. Au démontage, tout se défait (`useGSAP` le fait pour ce qu'il crée).
+3. Les photos restent des `next/image` avec leur taille.
+4. Galerie dans le premier écran : pas de variante 09, car ses photos du bas arriveraient sombres et petites à l'ouverture. Garde la grille immobile.
+5. Au démontage, tout se défait (`useGSAP` le fait pour ce qu'il crée).
 
 ## Site classique
 

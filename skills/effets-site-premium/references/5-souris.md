@@ -12,7 +12,7 @@ Un rond suit la souris avec un léger retard. Au survol d'une carte, il grandit 
 
 Le mot du rond dit où mène le clic. « Voir » mène à la réalisation ; « Devis » mène au formulaire de devis. Un mot qui ment fait perdre confiance.
 
-Pose cet effet seulement si une bonne part du public vient de l'ordinateur. Pour un commerce local dont les visiteurs viennent surtout du téléphone, il rapporte peu.
+Pose cet effet seulement si plus de la moitié des visiteurs vient de l'ordinateur (règle de la fiche mère, étape 3). Pour un commerce local dont les visiteurs viennent surtout du téléphone, il rapporte peu.
 
 **Rien de ceci n'existe au téléphone.** Il n'y a pas de souris. Le curseur ne doit jamais porter une information seule : la carte a aussi son titre, une flèche ou un bouton visibles. Dis-le à la personne avant de poser l'effet, surtout si son public vient du téléphone.
 
@@ -24,6 +24,9 @@ Pose cet effet seulement si une bonne part du public vient de l'ordinateur. Pour
 4. Le dépôt ne coupe pas le curseur au toucher (tickets ouverts n° 22 et n° 28). C'est à toi de le faire.
 5. Il ne gère pas la réduction des mouvements. C'est à toi de le faire.
 6. Il ne cache pas la flèche normale de la souris. Garde-la visible : le visiteur sait toujours où il clique.
+7. Noms dans le navigateur, en CDN : `window.MouseFollower`, branché par `MouseFollower.registerGSAP(window.gsap)`.
+8. Aucune option ne cache le rond au défilement (version 1.2.1). Écris-le : `cursor.hide()` au défilement, `cursor.show()` au mouvement de la souris.
+9. Le rond agrandi (environ 40 px de rayon avec un mot) déborde de la photo quand la souris est au bas de celle-ci, et peut toucher le titre. Garde un mot court, et réduis le rond si besoin (`.mf-cursor.-text:before { transform: scale(1.2); }`).
 
 ## La condition de départ, dans les deux familles
 
@@ -33,14 +36,15 @@ Crée le curseur seulement si ces deux tests sont vrais :
 
 Sinon, ne crée rien et ne charge pas GSAP pour lui :
 1. Next.js : importe `gsap` et `mouse-follower` par `await import(...)` dans le `useEffect`, après le test. Un import en haut du fichier les chargerait toujours.
-2. Site classique : crée les balises `<script>` par JavaScript, après le test. Des balises écrites dans le HTML se chargent toujours.
+2. Site classique : crée les balises `<script>` et le `<link>` de la feuille de style par JavaScript, après le test. Des balises écrites dans le HTML se chargent toujours.
+3. GSAP déjà chargé sur la page (parallaxe, fiche 3) : réutilise `window.gsap`, ne le charge pas une deuxième fois. Attends qu'il soit prêt : le script du curseur part après celui de GSAP.
 
 Cache le rond quand la souris ne bouge pas pendant le défilement : sinon il reste affiché au milieu de la page, sur ce qui défile dessous.
 
 ## Next.js
 
 1. Installe `mouse-follower` et `gsap`.
-2. Crée un composant client posé une fois dans le gabarit commun (il sert à tout le site, fiche 0, C).
+2. Crée un composant client posé une fois, dans le gabarit des pages qui ont des cartes cliquables (fiche 0, C).
 3. Dans un `useEffect` : la condition de départ, puis le curseur. Au démontage : `cursor.destroy()`.
 4. Au changement de page, l'état du curseur reste parfois affiché (ticket n° 45 : le texte reste après une navigation dans Next.js). Remets le curseur à zéro à chaque changement d'adresse (`usePathname`).
 5. Mets les attributs de survol sur les cartes, dans les composants des cartes.
@@ -52,7 +56,8 @@ Cache le rond quand la souris ne bouge pas pendant le défilement : sinon il res
    2. `https://cdn.jsdelivr.net/npm/mouse-follower@1.2.1/dist/mouse-follower.min.js`
    3. `https://cdn.jsdelivr.net/npm/mouse-follower@1.2.1/dist/mouse-follower.min.css`
 2. Même condition de départ, puis le curseur.
-3. WordPress : fiche 0, F. Les attributs de survol se posent dans l'éditeur quand il le permet (Elementor Pro). Sinon, mets une classe CSS sur la photo et pose les attributs par le script, sur cette classe.
+3. Charge le curseur seulement sur les pages qui ont des cartes cliquables.
+4. WordPress : fiche 0, F. Les attributs de survol se posent dans l'éditeur quand il le permet (Elementor Pro). Sinon, mets une classe CSS sur la photo et pose les attributs par le script, sur cette classe.
 
 ## Contrôles propres à cet effet
 
@@ -62,3 +67,4 @@ Cache le rond quand la souris ne bouge pas pendant le défilement : sinon il res
 4. Téléphone (ou outils de développement en mode tactile) : aucun rond, les cartes se lisent et se touchent.
 5. Avec `reduce` : aucun rond.
 6. La flèche normale reste visible.
+7. Vitesse : le passage Lighthouse en mode téléphone ne charge pas le curseur. Fais un passage de plus en mode ordinateur (`--preset=desktop`).

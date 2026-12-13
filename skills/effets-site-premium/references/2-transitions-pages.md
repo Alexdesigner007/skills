@@ -2,7 +2,7 @@
 
 Dépôts :
 1. Site classique : https://github.com/swup/swup. Créateurs : Georgy Marchuk, Philipp Daun, Rasso Hilber. Licence : MIT.
-2. Next.js : le composant `<ViewTransition>` de React (React 19.3 et plus), doc https://nextjs.org/docs/app/guides/view-transitions.
+2. Next.js (App Router) : le composant `<ViewTransition>` de React, doc https://nextjs.org/docs/app/guides/view-transitions.
 3. Le plus léger, sans bibliothèque : la règle CSS `@view-transition` du navigateur, doc https://developer.mozilla.org/en-US/docs/Web/CSS/@view-transition.
 
 Démo : https://swup.js.org (le site de swup change de page avec l'effet).
@@ -22,8 +22,9 @@ Réglage de départ : fondu de 0,3 s. Un glissement de l'élément commun de 0,4
 swup ne convient pas à Next.js. swup est fait pour les sites rendus par le serveur, page par page. Next.js gère déjà le passage d'une page à l'autre ; deux systèmes se battraient pour la même navigation.
 
 1. Lis la version de `next` et de `react` dans `package.json`.
-2. React 19.3 ou plus, avec Next.js 16.5 ou plus : `<ViewTransition>` s'importe depuis `react` et marche sans réglage dans `next.config`. Suis le guide officiel de Next.js (adresse plus haut).
-3. Version plus ancienne : lis la page « viewTransition » de la doc de cette version de Next.js. Avant la 16.5, un réglage expérimental était nécessaire. Ne monte pas la version de Next.js sans l'accord de la personne.
+2. Next.js 16.3 ou plus, avec l'App Router (dossier `app/`) : `<ViewTransition>` s'importe depuis `react` et marche sans réglage dans `next.config`. L'App Router utilise le React livré avec Next.js : ne mets pas React à jour pour cet effet. Suis le guide officiel de Next.js (adresse plus haut).
+3. Version plus ancienne : lis la page « viewTransition » de la doc de cette version de Next.js. De la 15.2 à la 16.2, un réglage expérimental (`experimental.viewTransition`) était nécessaire. Ne monte pas la version de Next.js sans l'accord de la personne.
+   Pages Router (dossier `pages/` seul) : `<ViewTransition>` ne joue pas, et la règle CSS du site classique ne joue qu'au rechargement complet. Écarte l'effet et dis pourquoi en une phrase.
 4. Entoure le contenu de chaque page avec `<ViewTransition>`, dans chaque `page.tsx`, pas dans le gabarit commun (`layout`). Le gabarit reste en place d'une page à l'autre : l'animation n'y joue pas (guide de Next.js).
 5. Les liens `<Link>` déclenchent l'animation. Les boutons Précédent et Suivant du navigateur ne la déclenchent pas : c'est normal.
 6. Ajoute `::view-transition { pointer-events: none; }` : sinon un clic pendant la transition se perd (guide de Next.js).
