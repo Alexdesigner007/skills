@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les 7 écrans de chargement | Démo du skill preloaders-site-premium</title>
+<meta name="claude:search" content="Démo interactive de 7 écrans de chargement (preloaders) pour site web : zoom sur les projets, lettres tranchées, rideau qui monte, balayage dégradé, cube qui tourne, ouverture floue, descente. On clique un bouton en bas de l'écran pour rejouer l'écran choisi puis l'entrée du haut de page.">
+<!--
+  Démo du skill preloaders-site-premium (Tint Studio, licence MIT).
+  Les 7 écrans en HTML et CSS natifs (@keyframes), sans bibliothèque. Le JavaScript ne fait que rejouer.
+  Changer la couleur : variable --accent ci-dessous.
+  Changer un réglage : chaque écran a ses durées et ses courbes en variables, en tête de son bloc CSS.
+  Toutes les durées sont multipliées par --f : 1 par défaut, version courte (1,2 s au plus), téléphone × 0,8.
+-->
+<style>
+  :root {
+    --accent: #2b50ff;
+    --encre: #16161a;
+    --clair: #f6f1e7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--clair);
+    background: #0c0c10;
+    overflow: hidden;
+  }
+
+  /* ---------- Réglages communs ---------- */
+  .scene {
+    position: fixed; inset: 0; overflow: hidden;
+    background: #0c0c10;
+    --k: 1;                       /* 1 = version normale ; la version courte le baisse écran par écran */
+    --m: 1;                       /* 0,8 au téléphone (moins de 768 px) */
+    --f: calc(var(--k) * var(--m));
+    --total: 0ms;                 /* durée de l'écran, posée par chaque écran */
+    --entree: 0ms;                /* début de l'entrée du haut de page */
+    --h-duree: 900ms;
+    --h-decalage: 90ms;
+    --h-courbe: cubic-bezier(0.16, 1, 0.3, 1);      /* expo.out */
+    --photo-debut: 0ms;
+    --photo-duree: 1ms;
+    --photo-echelle: 1;
+    --photo-courbe: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (max-width: 767px) { .scene { --m: 0.8; } }
+
+  /* ---------- Le faux haut de page ---------- */
+  .hero { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+  .photo {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 72% 30%, #fff4dc 0 4.5%, rgba(255, 236, 200, 0.28) 5.5%, transparent 14%),
+      radial-gradient(ellipse 70% 26% at 18% 100%, #0b0e22 0 98%, transparent 100%),
+      radial-gradient(ellipse 80% 22% at 85% 100%, #151a3a 0 98%, transparent 100%),
+      radial-gradient(ellipse at 40% 105%, #e7a07c 0%, transparent 55%),
+      linear-gradient(175deg, #111733 0%, #262b5e 48%, #6e5384 78%, #cf9479 100%);
+  }
+  .photo::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(6, 6, 14, 0.62), transparent 55%);
+  }
+  .entete {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px clamp(20px, 5vw, 64px);
+  }
+  .marque { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: inherit; text-decoration: none; }
+  .marque svg { width: 26px; height: 26px; }
+  .entete nav { display: flex; gap: 28px; font-size: 15px; opacity: 0.85; }
+  .texte {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
+    padding: 0 clamp(20px, 5vw, 64px) 150px;
+  }
+  .titre { font-size: clamp(44px, 8.5vw, 120px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 600; }
+  .ligne { display: block; overflow: hidden; padding-bottom: 0.06em; }
+  .ligne > span { display: inline-block; }
+  .chapeau { margin-top: 18px; max-width: 40ch; font-size: 18px; line-height: 1.5; opacity: 0.85; }
+  .bouton {
+    display: inline-block; margin-top: 22px; padding: 14px 22px; border-radius: 999px;
+    background: var(--clair); color: var(--encre); font-weight: 600; font-size: 15px; text-decoration: none;
+  }
+
+  /* Entrée du haut de page : réglée par des délais calés sur la fin de l'écran (--entree). */
+  .joue .entete { animation: h-fondu calc(var(--h-duree) * var(--f)) var(--h-courbe) calc(var(--entree) * var(--f)) both; }
+  .joue .ligne > span,
+  .joue .chapeau,
+  .joue .bouton {
+    animation: h-monte calc(var(--h-duree) * var(--f)) var(--h-courbe) calc((var(--entree) + var(--rang) * var(--h-decalage)) * var(--f)) both;
+  }
+  .joue .chapeau, .joue .bouton { --decal: 24px; }
+  .joue .photo { animation: h-photo calc(var(--photo-duree) * var(--f)) var(--photo-courbe) calc(var(--photo-debut) * var(--f)) both; }
+  @keyframes h-fondu { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes h-monte { from { transform: translateY(var(--decal, 110%)); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes h-photo { from { transform: scale(var(--photo-echelle)); } to { transform: none; } }
+
+  /* ---------- Le calque de chargement ---------- */
+  #chargement { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; visibility: hidden; }
+  .ecran { display: none; position: absolute; inset: 0; }
+  .scene[data-ecran="1"] .e1, .scene[data-ecran="2"] .e2, .scene[data-ecran="3"] .e3,
+  .scene[data-ecran="4"] .e4, .scene[data-ecran="5"] .e5, .scene[data-ecran="6"] .e6,
+  .scene[data-ecran="7"] .e7 { display: block; }
+  /* Le calque finit seul en visibility: hidden, par l'animation : rien ne reste. */
+  .joue #chargement { animation: fin-calque calc(var(--total) * var(--f)) steps(1, end) both; }
+  @keyframes fin-calque { from { visibility: visible; } to { visibility: hidden; } }
+
+  /* ===== 1. Le zoom sur les projets ===== */
+  .scene[data-ecran="1"] {
+    --e1-fond: #0e0e12;
+    --e1-apparition: 600ms;
+    --e1-decalage: 70ms;
+    --e1-courbe-apparition: cubic-bezier(0.22, 1, 0.36, 1);
+    --e1-zoom-debut: 1200ms;
+    --e1-zoom: 1200ms;
+    --e1-courbe-zoom: cubic-bezier(0.76, 0, 0.24, 1);
+    --e1-echelle: 3.58;            /* 100 % / 28 % : la vignette du centre couvre l'écran */
+    --total: calc(var(--e1-zoom-debut) + var(--e1-zoom));
+    --entree: var(--total);
+  }
+  .scene.courte[data-ecran="1"] { --k: 0.5; }   /* 2,4 s × 0,5 = 1,2 s */
+  .e1 { background: var(--e1-fond); }
+  .e1-grille { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  .vignette {
+    position: absolute; width: 28%; height: 28%; border-radius: 10px; overflow: hidden;
+    left: calc(4% + var(--col) * 32%); top: calc(4% + var(--rg) * 32%);
+  }
+  .vignette:nth-child(1) { background: linear-gradient(150deg, #d9c4a5, #8a6a4a); }
+  .vignette:nth-child(2) { background: linear-gradient(200deg, #9fb6a8, #33524a); }
+  .vignette:nth-child(3) { background: linear-gradient(160deg, #e3b9a8, #a1514a); }
+  .vignette:nth-child(4) { background: linear-gradient(120deg, #a8b0d6, #3a4378); }
+  .vignette:nth-child(6) { background: linear-gradient(170deg, #e9dcc2, #b08f5c); }
+  .vignette:nth-child(7) { background: linear-gradient(140deg, #6f7a8f, #20263a); }
+  .vignette:nth-child(8) { background: linear-gradient(190deg, #cfa7c4, #6b3a62); }
+  .vignette:nth-child(9) { background: linear-gradient(130deg, #b9c9d9, #4c6a86); }
+  .vignette.photo { position: absolute; inset: auto; left: 36%; top: 36%; }
+  .joue .e1 .vignette {
+    animation: e1-vignette calc(var(--e1-apparition) * var(--f)) var(--e1-courbe-apparition) calc(var(--n) * var(--e1-decalage) * var(--f)) both;
+  }
+  .joue .e1 .vignette.photo {
+    animation:
+      e1-vignette calc(var(--e1-apparition) * var(--f)) var(--e1-courbe-apparition) calc(var(--n) * var(--e1-decalage) * var(--f)) both,
+      e1-coins calc(var(--e1-zoom) * var(--f)) var(--e1-courbe-zoom) calc(var(--e1-zoom-debut) * var(--f)) both;
+  }
+  .joue .e1-grille { animation: e1-zoom calc(var(--e1-zoom) * var(--f)) var(--e1-courbe-zoom) calc(var(--e1-zoom-debut) * var(--f)) both; }
+  @keyframes e1-vignette { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: none; } }
+  @keyframes e1-coins { from { clip-path: inset(0 round 10px); } to { clip-path: inset(0 round 0px); } }
+  @keyframes e1-zoom { from { transform: scale(1); } to { transform: scale(var(--e1-echelle)); } }
+
+  /* ===== 2. Les lettres tranchées ===== */
+  .scene[data-ecran="2"] {
+    --e2-fond: #0b0b0d;
+    --e2-encre: #ffffff;
+    --e2-tranches: 900ms;
+    --e2-decalage: 45ms;           /* entre deux lettres */
+    --e2-decalage-tranche: 60ms;   /* entre deux tranches d'une lettre */
+    --e2-courbe: cubic-bezier(0.22, 1, 0.36, 1);
+    --e2-montee-debut: 1500ms;
+    --e2-montee: 700ms;
+    --e2-courbe-montee: cubic-bezier(0.76, 0, 0.24, 1);
+    --total: calc(var(--e2-montee-debut) + var(--e2-montee));
+    --entree: calc(var(--e2-montee-debut) + var(--e2-montee) * 0.5);
+    --photo-debut: var(--e2-montee-debut);
+    --photo-duree: 1200ms;
+    --photo-echelle: 1.08;
+  }
+  .scene.courte[data-ecran="2"] { --k: 0.54; }  /* 2,2 s × 0,54 = 1,19 s */
+  .e2 { background: var(--e2-fond); color: var(--e2-encre); display: none; }
+  .scene[data-ecran="2"] .e2 { display: grid; place-items: center; }
+  .e2-nom { font-size: clamp(40px, 11vw, 168px); font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; line-height: 1; }
+  .lettre { position: relative; display: inline-block; color: transparent; }
+  .lettre.espace { width: 0.28em; }
+  .tranche {
+    position: absolute; inset: 0; color: var(--e2-encre);
+    /* trois bandes horizontales qui se chevauchent d'un demi pixel : aucune ligne visible une fois réunies */
+    clip-path: inset(calc(var(--j) * 33.333% - 0.5px) 0 calc((2 - var(--j)) * 33.333% - 0.5px) 0);
+    --dx: -0.45em;
+  }
+  .tranche:nth-child(2), .lettre:nth-child(even) .tranche { --dx: 0.45em; }
+  .lettre:nth-child(even) .tranche:nth-child(2) { --dx: -0.45em; }
+  .joue .e2 .tranche {
+    animation: e2-tranche calc(var(--e2-tranches) * var(--f)) var(--e2-courbe)
+      calc((var(--i) * var(--e2-decalage) + var(--j) * var(--e2-decalage-tranche)) * var(--f)) both;
+  }
+  @keyframes e2-tranche { from { transform: translateX(var(--dx)); opacity: 0; } to { transform: none; opacity: 1; } }
+  .e2-compteur { position: absolute; left: clamp(20px, 5vw, 64px); bottom: 150px; font-size: 14px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+  /* Le compteur suit la durée fixe de l'écran : il ne mesure aucun vrai chargement. */
+  @property --e2-pct { syntax: "<integer>"; inherits: true; initial-value: 0; }
+  .e2-compteur::after { counter-reset: pct var(--e2-pct); content: " " counter(pct) " %"; }
+  .joue .e2-compteur { animation: e2-compte calc(var(--e2-montee-debut) * var(--f)) cubic-bezier(0.65, 0, 0.35, 1) both; }
+  @keyframes e2-compte { from { --e2-pct: 0; } to { --e2-pct: 100; } }
+  .joue .e2 { animation: e2-monte calc(var(--e2-montee) * var(--f)) var(--e2-courbe-montee) calc(var(--e2-montee-debut) * var(--f)) both; }
+  @keyframes e2-monte { from { transform: none; } to { transform: translateY(-100%); } }
+
+  /* ===== 3. Le rideau qui monte ===== */
+  .scene[data-ecran="3"] {
+    --e3-fond: #5c5f3b;
+    --e3-encre: #efe8d6;
+    --e3-logo: 700ms;
+    --e3-courbe-logo: cubic-bezier(0.22, 1, 0.36, 1);
+    --e3-montee-debut: 900ms;
+    --e3-montee: 900ms;
+    --e3-courbe-montee: cubic-bezier(0.83, 0, 0.17, 1);   /* expo.inOut adouci */
+    --total: calc(var(--e3-montee-debut) + var(--e3-montee));
+    --entree: var(--total);
+    --photo-debut: var(--e3-montee-debut);
+    --photo-duree: 1400ms;
+    --photo-echelle: 1.15;
+  }
+  .scene.courte[data-ecran="3"] { --k: 0.66; }  /* 1,8 s × 0,66 = 1,19 s */
+  .e3 { background: var(--e3-fond); color: var(--e3-encre); }
+  .scene[data-ecran="3"] .e3 { display: grid; place-items: center; }
+  .e3-logo { font-family: ui-serif, Georgia, "Times New Roman", serif; font-size: clamp(30px, 6vw, 72px); letter-spacing: 0.08em; white-space: nowrap; }
+  .joue .e3-logo { animation: e3-logo calc(var(--e3-logo) * var(--f)) var(--e3-courbe-logo) both; }
+  .joue .e3 { animation: e3-monte calc(var(--e3-montee) * var(--f)) var(--e3-courbe-montee) calc(var(--e3-montee-debut) * var(--f)) both; }
+  @keyframes e3-logo { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes e3-monte { from { transform: none; } to { transform: translateY(-100%); } }
+
+  /* ===== 4. Le balayage dégradé ===== */
+  .scene[data-ecran="4"] {
+    --e4-fond: #0f1322;
+    --e4-encre: #ffffff;
+    --e4-ligne: 600ms;
+    --e4-decalage: 120ms;
+    --e4-courbe-ligne: cubic-bezier(0.22, 1, 0.36, 1);
+    --e4-balayage-debut: 800ms;
+    --e4-balayage: 800ms;
+    --e4-courbe-balayage: cubic-bezier(0.65, 0, 0.35, 1);
+    --e4-flou: 45vh;               /* hauteur du bord en dégradé */
+    --total: calc(var(--e4-balayage-debut) + var(--e4-balayage));
+    --entree: calc(var(--e4-balayage-debut) + var(--e4-balayage) * 0.5);
+    --photo-debut: var(--e4-balayage-debut);
+    --photo-duree: 1200ms;
+    --photo-echelle: 1.06;
+  }
+  .scene.courte[data-ecran="4"] { --k: 0.75; }  /* 1,6 s × 0,75 = 1,2 s */
+  .e4-voile {
+    position: absolute; left: 0; right: 0;
+    top: calc(-1 * var(--e4-flou)); height: calc(100% + var(--e4-flou));
+    background: linear-gradient(to bottom, transparent 0, var(--e4-fond) var(--e4-flou), var(--e4-fond) 100%);
+  }
+  .e4-logo {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--e4-encre); font-weight: 700; font-size: clamp(30px, 5vw, 56px); letter-spacing: 0.14em; line-height: 1.05;
+  }
+  .e4-logo svg { width: 1.1em; height: 1.1em; margin-bottom: 0.3em; }
+  .e4-ligne { display: block; overflow: hidden; }
+  .e4-ligne > * { display: block; }
+  .joue .e4-ligne > * { animation: e4-ligne calc(var(--e4-ligne) * var(--f)) var(--e4-courbe-ligne) calc(var(--n) * var(--e4-decalage) * var(--f)) both; }
+  .joue .e4-logo { animation: e4-logo-sort calc(300ms * var(--f)) cubic-bezier(0.55, 0, 1, 0.45) calc(var(--e4-balayage-debut) * var(--f)) both; }
+  .joue .e4-voile { animation: e4-balaie calc(var(--e4-balayage) * var(--f)) var(--e4-courbe-balayage) calc(var(--e4-balayage-debut) * var(--f)) both; }
+  @keyframes e4-ligne { from { transform: translateY(105%); } to { transform: none; } }
+  @keyframes e4-logo-sort { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes e4-balaie { from { transform: none; } to { transform: translateY(100%); } }
+
+  /* ===== 5. Le cube qui tourne ===== */
+  .scene[data-ecran="5"] {
+    --e5-fond: #e7e7e4;
+    --e5-encre: #16161a;
+    --e5-apparition: 400ms;
+    --e5-rotation: 1300ms;
+    --e5-courbe-rotation: cubic-bezier(0.65, 0, 0.35, 1);
+    --e5-glisse-debut: 900ms;
+    --e5-glisse: 500ms;
+    --e5-courbe-glisse: cubic-bezier(0.22, 1, 0.36, 1);
+    --e5-montee-debut: 1400ms;
+    --e5-montee: 800ms;
+    --e5-courbe-montee: cubic-bezier(0.76, 0, 0.24, 1);
+    --e5-carte: 0.82;              /* taille du haut de page pendant qu'il monte */
+    --e5-distance: -100px;         /* recalculée par le script : moitié de la largeur du nom */
+    --total: calc(var(--e5-montee-debut) + var(--e5-montee));
+    --entree: calc(var(--e5-montee-debut) + var(--e5-montee) * 0.6);
+  }
+  .scene.courte[data-ecran="5"] { --k: 0.54; }  /* 2,2 s × 0,54 = 1,19 s */
+  .scene[data-ecran="5"] .hero { z-index: 3; }
+  .e5 { background: var(--e5-fond); color: var(--e5-encre); }
+  .e5-groupe { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+  .e5-boite { width: 56px; height: 56px; perspective: 400px; }
+  .e5-cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-24deg) rotateY(45deg); }
+  .e5-cube i { position: absolute; inset: 0; border-radius: 6px; background: var(--accent); }
+  .e5-cube i:nth-child(1) { transform: translateZ(28px); }
+  .e5-cube i:nth-child(2) { transform: rotateY(180deg) translateZ(28px); }
+  .e5-cube i:nth-child(3) { transform: rotateY(90deg) translateZ(28px); filter: brightness(0.75); }
+  .e5-cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(28px); filter: brightness(0.75); }
+  .e5-cube i:nth-child(5) { transform: rotateX(90deg) translateZ(28px); filter: brightness(1.3); }
+  .e5-cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(28px); filter: brightness(0.55); }
+  .e5-nom { position: absolute; left: calc(100% + 16px); top: 50%; translate: 0 -50%; font-size: 36px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+  .joue .e5-boite { animation: e5-apparait calc(var(--e5-apparition) * var(--f)) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .joue .e5-cube { animation: e5-tourne calc(var(--e5-rotation) * var(--f)) var(--e5-courbe-rotation) both; }
+  .joue .e5-groupe { animation: e5-glisse calc(var(--e5-glisse) * var(--f)) var(--e5-courbe-glisse) calc(var(--e5-glisse-debut) * var(--f)) both; }
+  .joue .e5-nom { animation: e5-nom calc(var(--e5-glisse) * var(--f)) var(--e5-courbe-glisse) calc((var(--e5-glisse-debut) + 80ms) * var(--f)) both; }
+  .joue[data-ecran="5"] .hero { animation: e5-hero calc(var(--e5-montee) * var(--f)) var(--e5-courbe-montee) calc(var(--e5-montee-debut) * var(--f)) both; }
+  @keyframes e5-apparait { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes e5-tourne { from { transform: rotateX(-24deg) rotateY(45deg); } to { transform: rotateX(-24deg) rotateY(405deg); } }
+  @keyframes e5-glisse { from { transform: none; } to { transform: translateX(var(--e5-distance)); } }
+  @keyframes e5-nom { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+  @keyframes e5-hero {
+    0%   { transform: translateY(100%) scale(var(--e5-carte)); clip-path: inset(0 round 32px); }
+    55%  { transform: translateY(0) scale(var(--e5-carte)); clip-path: inset(0 round 32px); }
+    100% { transform: none; clip-path: inset(0 round 0px); }
+  }
+
+  /* ===== 6. L'ouverture floue ===== */
+  .scene[data-ecran="6"] {
+    --e6-fond: #0c0c10;
+    --e6-ouverture-debut: 100ms;
+    --e6-ouverture: 1300ms;
+    --e6-courbe: cubic-bezier(0.65, 0.05, 0, 1);
+    --e6-cadre: inset(24% 32% 24% 32% round 20px);   /* le petit cadre de départ */
+    --e6-flou: 24px;
+    --e6-echelle: 1.25;
+    --total: calc(var(--e6-ouverture-debut) + var(--e6-ouverture));
+    --entree: 500ms;               /* le texte arrive pendant l'ouverture */
+  }
+  .scene.courte[data-ecran="6"] { --k: 0.85; }  /* 1,4 s × 0,85 = 1,19 s */
+  .scene[data-ecran="6"] .hero { z-index: 3; }
+  .e6 { background: var(--e6-fond); }
+  .joue[data-ecran="6"] .photo { animation: e6-ouvre calc(var(--e6-ouverture) * var(--f)) var(--e6-courbe) calc(var(--e6-ouverture-debut) * var(--f)) both; }
+  @keyframes e6-ouvre {
+    from { clip-path: var(--e6-cadre); transform: scale(var(--e6-echelle)); filter: blur(var(--e6-flou)); }
+    to   { clip-path: inset(0 0 0 0 round 0px); transform: none; filter: blur(0); }
+  }
+
+  /* ===== 7. La descente ===== */
+  .scene[data-ecran="7"] {
+    --e7-fond: var(--accent);
+    --e7-encre: #ffffff;
+    --e7-logo: 700ms;
+    --e7-courbe-logo: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --e7-sortie-debut: 700ms;
+    --e7-sortie: 500ms;
+    --e7-courbe-sortie: cubic-bezier(0.7, 0, 0.84, 0);
+    --e7-descente-debut: 800ms;
+    --e7-descente: 1000ms;
+    --e7-courbe-descente: cubic-bezier(0.76, 0, 0.24, 1);
+    --e7-rayon: 48px;
+    --total: calc(var(--e7-descente-debut) + var(--e7-descente));
+    --entree: calc(var(--e7-descente-debut) + var(--e7-descente) * 0.7);
+  }
+  .scene.courte[data-ecran="7"] { --k: 0.66; }  /* 1,8 s × 0,66 = 1,19 s */
+  .scene[data-ecran="7"] .hero { z-index: 3; }
+  .e7 { background: var(--e7-fond); color: var(--e7-encre); }
+  .scene[data-ecran="7"] .e7 { display: grid; place-items: center; }
+  .e7-logo { display: flex; flex-direction: column; align-items: center; gap: 14px; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .e7-logo svg { width: 84px; height: 84px; }
+  .joue .e7-logo svg { animation: e7-logo calc(var(--e7-logo) * var(--f)) var(--e7-courbe-logo) both; }
+  .joue .e7-logo span { animation: h-fondu calc(var(--e7-logo) * var(--f)) cubic-bezier(0.22, 1, 0.36, 1) calc(200ms * var(--f)) both; }
+  .joue .e7-logo { animation: e7-sort calc(var(--e7-sortie) * var(--f)) var(--e7-courbe-sortie) calc(var(--e7-sortie-debut) * var(--f)) both; }
+  .joue[data-ecran="7"] .hero { animation: e7-descend calc(var(--e7-descente) * var(--f)) var(--e7-courbe-descente) calc(var(--e7-descente-debut) * var(--f)) both; }
+  @keyframes e7-logo { from { transform: rotate(-90deg) scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes e7-sort { from { transform: none; opacity: 1; } to { transform: translateY(-30vh); opacity: 0; } }
+  @keyframes e7-descend {
+    from { transform: translateY(-100%); clip-path: inset(0 0 0 0 round 0 0 var(--e7-rayon) var(--e7-rayon)); }
+    to   { transform: none; clip-path: inset(0 0 0 0 round 0 0 0 0); }
+  }
+
+  /* ---------- Le menu ---------- */
+  .menu {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    z-index: 50;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    width: min(94vw, 1020px);
+    padding: 10px;
+    border-radius: 28px;
+    background: rgba(20, 20, 26, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .etat { flex-basis: 100%; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.7); min-height: 18px; }
+  .menu button, .menu label {
+    font: inherit; font-size: 14px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0; border-radius: 999px;
+    color: #fff; background: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .menu button[aria-pressed="true"] { background: var(--accent); }
+  .menu label { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+  .menu input { width: 16px; height: 16px; accent-color: var(--accent); }
+  @media (hover: hover) and (pointer: fine) {
+    .menu button:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, 0.22); }
+  }
+  .menu button:focus-visible, .menu input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 767px) {
+    .entete nav { display: none; }
+    .texte { padding-bottom: 230px; }
+    .chapeau { font-size: 16px; }
+    .e2-compteur { bottom: 230px; }
+    .menu { bottom: 10px; gap: 6px; padding: 8px; border-radius: 20px; }
+    .menu button, .menu label { font-size: 13px; padding: 0 12px; min-height: 40px; }
+  }
+
+  /* Mouvements réduits : aucune animation, l'écran est sauté. */
+  @media (prefers-reduced-motion: reduce) {
+    #chargement { display: none !important; }
+    .scene *, .scene { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="masque-lune"><rect width="48" height="48" fill="#fff"/><circle cx="32" cy="17" r="15" fill="#000"/></mask>
+    <symbol id="lune" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="currentColor" mask="url(#masque-lune)"/></symbol>
+  </defs>
+</svg>
+
+<div class="scene" id="scene">
+
+  <!-- Le faux haut de page : il est là dès le départ, sous le calque. -->
+  <main class="hero" aria-labelledby="titre">
+    <div class="photo" aria-hidden="true"></div>
+    <header class="entete">
+      <a class="marque" href="#titre"><svg aria-hidden="true"><use href="#lune"/></svg>Maison Lune</a>
+      <nav aria-label="Menu du site fictif"><span>Collections</span><span>Atelier</span><span>Journal</span></nav>
+    </header>
+    <div class="texte">
+      <h1 class="titre" id="titre" tabindex="-1">
+        <span class="ligne" style="--rang:0"><span>Des nuits douces,</span></span>
+        <span class="ligne" style="--rang:1"><span>en lin lavé.</span></span>
+      </h1>
+      <p class="chapeau" style="--rang:2">Draps et housses tissés au Portugal, livrés chez vous en 48 h.</p>
+      <a class="bouton" href="#titre" style="--rang:3">Voir la collection</a>
+    </div>
+  </main>
+
+  <!-- Le calque de chargement : un seul écran visible à la fois. -->
+  <div id="chargement" aria-hidden="true">
+
+    <div class="ecran e1">
+      <div class="e1-grille">
+        <div class="vignette" style="--col:0;--rg:0;--n:0"></div>
+        <div class="vignette" style="--col:1;--rg:0;--n:1"></div>
+        <div class="vignette" style="--col:2;--rg:0;--n:2"></div>
+        <div class="vignette" style="--col:0;--rg:1;--n:3"></div>
+        <div class="vignette photo" style="--col:1;--rg:1;--n:4"></div>
+        <div class="vignette" style="--col:2;--rg:1;--n:5"></div>
+        <div class="vignette" style="--col:0;--rg:2;--n:6"></div>
+        <div class="vignette" style="--col:1;--rg:2;--n:7"></div>
+        <div class="vignette" style="--col:2;--rg:2;--n:8"></div>
+      </div>
+    </div>
+
+    <div class="ecran e2">
+      <div class="e2-nom" id="e2-nom" data-nom="MAISON LUNE"></div>
+      <div class="e2-compteur">Chargement</div>
+    </div>
+
+    <div class="ecran e3"><div class="e3-logo">MAISON LUNE</div></div>
+
+    <div class="ecran e4">
+      <div class="e4-voile"></div>
+      <div class="e4-logo">
+        <span class="e4-ligne"><svg style="--n:0"><use href="#lune"/></svg></span>
+        <span class="e4-ligne"><span style="--n:1">MAISON</span></span>
+        <span class="e4-ligne"><span style="--n:2">LUNE</span></span>
+      </div>
+    </div>
+
+    <div class="ecran e5">
+      <div class="e5-groupe">
+        <div class="e5-boite"><div class="e5-cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="e5-nom" id="e5-nom">Maison Lune</div>
+      </div>
+    </div>
+
+    <div class="ecran e6"></div>
+
+    <div class="ecran e7">
+      <div class="e7-logo"><svg><use href="#lune"/></svg><span>Maison Lune</span></div>
+    </div>
+  </div>
+</div>
+
+<nav class="menu" aria-label="Choisir un écran de chargement">
+  <p class="etat" id="etat">Choisis un écran de chargement.</p>
+  <button type="button" data-ecran="1" aria-pressed="false">1. Zoom</button>
+  <button type="button" data-ecran="2" aria-pressed="false">2. Lettres</button>
+  <button type="button" data-ecran="3" aria-pressed="false">3. Rideau</button>
+  <button type="button" data-ecran="4" aria-pressed="false">4. Balayage</button>
+  <button type="button" data-ecran="5" aria-pressed="false">5. Cube</button>
+  <button type="button" data-ecran="6" aria-pressed="false">6. Ouverture floue</button>
+  <button type="button" data-ecran="7" aria-pressed="false">7. Descente</button>
+  <label><input type="checkbox" id="courte"> Version courte</label>
+</nav>
+
+<p class="lecteur" aria-live="polite" id="annonce"></p>
+
+<script>
+(() => {
+  const scene = document.getElementById("scene");
+  const calque = document.getElementById("chargement");
+  const boutons = [...document.querySelectorAll(".menu button")];
+  const courte = document.getElementById("courte");
+  const etat = document.getElementById("etat");
+  const annonce = document.getElementById("annonce");
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)");
+  const noms = {
+    1: "Le zoom sur les projets", 2: "Les lettres tranchées", 3: "Le rideau qui monte",
+    4: "Le balayage dégradé", 5: "Le cube qui tourne", 6: "L'ouverture floue", 7: "La descente",
+  };
+  let actuel = null;
+
+  // 2. Chaque lettre est découpée en trois tranches (même lettre, trois bandes).
+  const nom = document.getElementById("e2-nom");
+  [...nom.dataset.nom].forEach((c, i) => {
+    const l = document.createElement("span");
+    l.className = c === " " ? "lettre espace" : "lettre";
+    l.style.setProperty("--i", i);
+    if (c !== " ") {
+      l.textContent = c;
+      for (let j = 0; j < 3; j++) {
+        const t = document.createElement("span");
+        t.className = "tranche";
+        t.style.setProperty("--j", j);
+        t.textContent = c;
+        l.appendChild(t);
+      }
+    }
+    nom.appendChild(l);
+  });
+
+  function jouer(n) {
+    actuel = n;
+    boutons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ecran === n)));
+    if (reduit.matches) {
+      scene.classList.remove("joue");
+      etat.textContent = "Mouvements réduits : l'écran est sauté, le site s'affiche tout de suite.";
+      annonce.textContent = etat.textContent;
+      return;
+    }
+    // Rejouer : on retire la classe, on force un calcul, on la remet. Aucune image n'est peinte entre les deux.
+    scene.classList.remove("joue");
+    scene.dataset.ecran = n;
+    scene.classList.toggle("courte", courte.checked);
+    if (n === "5") {
+      // Le cube glisse de la moitié du nom et de l'écart : le groupe finit centré.
+      const largeur = document.getElementById("e5-nom").offsetWidth;
+      scene.style.setProperty("--e5-distance", -(largeur + 16) / 2 + "px");
+    }
+    void scene.offsetWidth;
+    scene.classList.add("joue");
+    const anim = calque.getAnimations()[0];
+    const ms = anim ? anim.effect.getComputedTiming().duration : 0;
+    etat.textContent = `${n}. ${noms[n]} : ${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} s`;
+    annonce.textContent = etat.textContent;
+  }
+
+  boutons.forEach((b) => b.addEventListener("click", () => jouer(b.dataset.ecran)));
+  courte.addEventListener("change", () => { if (actuel) jouer(actuel); });
+})();
+</script>
+</body>
+</html>
