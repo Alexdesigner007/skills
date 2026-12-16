@@ -4,6 +4,7 @@ Des skills pour Claude et Codex, offerts par [Tint Studio](https://www.tintstudi
 
 | Skill | Ce qu'il fait |
 |---|---|
+| [analyse-logo](skills/analyse-logo) | Compare les proportions de ton logo horizontal à la règle du ×2 et vérifie son centrage, son espacement et sa lisibilité sur téléphone. |
 | [audit-site-7-regles](skills/audit-site-7-regles) | Audite le site d'une entreprise locale avec nos 7 règles : un score sur 7, puis les 3 corrections qui rapportent le plus. |
 | [billetterie-3d](skills/billetterie-3d) | Construit une billetterie en 3D d'un stade, d'une salle ou d'un théâtre : on clique un siège et on voit la vue depuis sa place. |
 | [effets-site-premium](skills/effets-site-premium) | Ajoute à un site les 7 effets qui le font paraître haut de gamme, sans le ralentir, à partir de dépôts gratuits dont les auteurs sont cités. |
