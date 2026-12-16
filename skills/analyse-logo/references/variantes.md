@@ -1,13 +1,17 @@
-# Comparer sans déformer
+# Présenter le résultat
 
-Garde l’original comme témoin. Donne à chaque essai une hypothèse et des mesures précises. Identifie le changement qui permet de la tester.
+Choisis une seule correction à montrer. Évalue les deux hauteurs de référence quand elles existent. Si le signe est déjà lisible et proche du double de la hauteur des minuscules, teste d’abord l’espace. Retiens le réglage qui préserve la lecture et l’équilibre à la taille d’usage. Les essais intermédiaires restent internes.
 
-1. Une variante suffit pour isoler une priorité. Conserve la taille du signe si seul l’espace pose problème.
-2. Deux variantes permettent de comparer le réglage optique et une règle géométrique, ou deux références de hauteur qui changent vraiment le résultat.
-3. Ajoute un troisième essai si une contrainte distincte le justifie, par exemple la largeur disponible dans un en-tête mobile. Écarte les doublons. Si le logo fonctionne déjà, propose un essai de contrôle sans promettre de gain.
+## Avant et après par défaut
 
-Sur demande, montre les versions côte à côte dans un nouveau document. Réutilise le tracé fourni. Conserve la police, la casse, l’approche des lettres, les couleurs et le rapport largeur sur hauteur du signe. Aligne les lignes de base. Garde la même échelle et le même fond. Laisse assez de place pour la version la plus large. Affiche sous chacune la hauteur du signe, l’écart et la référence retenue. Vérifie aussi les versions à la largeur d’usage si elle est connue.
+Présente deux panneaux de même taille sur une seule ligne. À gauche, conserve l’original sous « Avant ». À droite, montre la version retenue sous « Après ». Utilise le même fond et la même hauteur de lettres. Aligne les lignes de base entre les panneaux. Prévois assez de place pour le logo le plus large. Garde les mesures et les explications dans le diagnostic, hors du visuel. Ne propose pas de variantes supplémentaires.
 
-Si tu ne disposes que d’une capture, distingue clairement une reconstitution du fichier original. Si tu ne peux pas produire de visuel fidèle, fournis un schéma coté ou un tableau et demande le fichier vectoriel pour finaliser. Sans mesure fiable, exprime les essais en proportions et ne fabrique pas de dimensions. Pour un nom seul ou un emblème intégré, adapte les essais au problème de lecture sans imposer le ×2.
+## Après seul sur demande
 
-Recommande une version pour une raison visible. Indique ce qui reste à tester. N’écrase jamais l’original.
+Livre uniquement le logo ajusté, sans titre, tableau, repères ni panneau de comparaison. Conserve le fond transparent si la source le permet. Si seul le fichier est demandé, omets aussi le diagnostic et la ligne de contact.
+
+## Fidélité à la source
+
+Réutilise le tracé fourni. Conserve la police, la casse, l’approche des lettres, les couleurs et les proportions du signe. Enregistre le résultat dans un nouveau fichier. Vérifie la lisibilité à la largeur réelle si elle est connue. Pour un signe intégré ou un nom seul, privilégie la lecture sans imposer le ×2.
+
+Avec une capture, précise si le dessin est une reconstitution. Sans visuel exploitable, demande un SVG ou un PNG net. Donne les mesures possibles sans inventer le dessin ni les dimensions. Si aucun changement n’apporte de gain visible, dis-le clairement.
