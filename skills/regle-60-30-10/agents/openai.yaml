@@ -1,0 +1,4 @@
+interface:
+  display_name: "Règle du 60/30/10"
+  short_description: "Répartir les couleurs de ton site et vérifier les contrastes"
+  default_prompt: "Utilise $regle-60-30-10 pour analyser les couleurs de ma page et proposer une répartition du fond, des textes et des boutons."

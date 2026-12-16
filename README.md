@@ -11,6 +11,7 @@ Des skills pour Claude et Codex, offerts par [Tint Studio](https://www.tintstudi
 | [boutons-site-premium](skills/boutons-site-premium) | Pose sur un site les 11 boutons animés qui le font paraître haut de gamme (cœur, Copié, interrupteur, glisser pour réserver, verre liquide…), à partir de dépôts gratuits dont les auteurs sont cités. |
 | [transitions-page-premium](skills/transitions-page-premium) | Pose sur un site une transition de page qui marque les esprits, choisie parmi 7 vues sur de vrais sites (images dépliantes, tracé bleu, zoom de fenêtre, fondu avec balayage, pile de couleurs, ouverture oblique, rideau avec le logo), avec les liens des 7 sites. |
 | [preloaders-site-premium](skills/preloaders-site-premium) | Pose sur un site un écran de chargement qui donne tout de suite envie, choisi parmi 7 vus sur de vrais sites (zoom sur les projets, lettres tranchées, rideau qui monte, balayage dégradé, cube qui tourne, ouverture floue, descente), une fois par visite, avec les liens des 7 sites. |
+| [regle-60-30-10](skills/regle-60-30-10) | Répartit les couleurs entre le fond, le contenu et l’action principale. Vérifie le contraste des textes et des boutons. |
 
 ## Installer un skill
 
